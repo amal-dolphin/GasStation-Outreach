@@ -1,0 +1,69 @@
+# Outreach Dashboard: gap to 100 stores per DMA
+
+A web dashboard that syncs from the outreach tracker Google Sheet every 2 hours, using a
+Google service account. Once it's set up there's no manual work: mark a lead "Positive" in the
+sheet and the dashboard picks it up at the next sync.
+
+The backend reads only the **Dashboard** tab (summary numbers). Lead names, phones and emails
+never reach the browser.
+
+```
+api/dashboard.js   GET /api/dashboard: reads the sheet, returns JSON (cached 2 hours)
+lib/sheet.js       Google Sheets API + service account auth
+server.js          Runs the site on any Node host, with a background sync every 2 hours
+public/index.html  The dashboard page (reloads its data every 2 hours while open)
+```
+
+---
+
+## Step 1: Create the service account (one time, ~5 minutes)
+
+1. Go to https://console.cloud.google.com and create a project (or pick one).
+2. **APIs & Services > Library**: search **Google Sheets API** and click **Enable**.
+3. **APIs & Services > Credentials > Create credentials > Service account**. Name it
+   `outreach-dashboard` and click **Done** (no roles needed).
+4. Open the service account and go to **Keys > Add key > Create new key > JSON**. A `.json` file downloads.
+   **Keep it private. Never commit it to Git or put it in the page.**
+5. Copy the service account email (`outreach-dashboard@<project>.iam.gserviceaccount.com`).
+6. Open the tracker sheet, click **Share**, add that email as **Viewer**, untick "Notify", and click **Share**.
+
+## Step 2: Deploy
+
+### Option A: Vercel (easiest)
+1. Push this folder to a GitHub repo (the `.gitignore` already keeps keys out).
+2. In Vercel: **Add New > Project**, then import the repo (Framework preset: **Other**).
+3. **Settings > Environment Variables**: add `GOOGLE_SERVICE_ACCOUNT_KEY` and paste the **entire
+   contents** of the JSON key file as the value.
+4. Deploy. Your dashboard is at `https://<your-project>.vercel.app`. Add your own domain under
+   **Settings > Domains**.
+
+On Vercel, the API response is cached for 2 hours, so the sheet is read at most once every 2 hours,
+and each visitor gets data no older than that.
+
+### Option B: Any Node host (Render, Railway, a VPS, etc.)
+1. Set the environment variable `GOOGLE_SERVICE_ACCOUNT_KEY` to the JSON contents (or its base64).
+2. Build command: `npm install`. Start command: `npm start`.
+3. The server syncs from the sheet on start and then every 2 hours in the background.
+
+### Run locally
+```bash
+npm install
+export GOOGLE_SERVICE_ACCOUNT_KEY="$(cat path/to/key.json)"
+npm start          # http://localhost:3000
+```
+
+## Settings (optional environment variables)
+| Variable | Default | Meaning |
+|---|---|---|
+| `CACHE_MINUTES` | `120` | How often to re-read the sheet |
+| `SPREADSHEET_ID` | the tracker's ID | Point at a different sheet |
+| `SUMMARY_TAB` | `Dashboard` | Tab the numbers are read from |
+
+## Keep in the sheet
+The numbers are calculated on the **Dashboard** tab from **Leads** and **City Map**. Don't rename those
+tabs or move the cells in Dashboard A6:I60. To count a new city toward a DMA, add it on **City Map**.
+
+## Troubleshooting
+- **"Could not read the Google Sheet"**: check the env variable holds the full JSON, that the Sheets
+  API is enabled, and that the sheet is shared with the service account email.
+- **Numbers look stale**: they refresh every 2 hours. Lower `CACHE_MINUTES` for faster updates.

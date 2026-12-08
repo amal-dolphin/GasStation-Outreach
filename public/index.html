@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outreach Dashboard</title>
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --fg: #1f2328; --muted: #6b7280; --line: #e5e7eb;
+    --base: #9aa5b1; --pos: #2f6fde; --gap: #e9ecef; --ok: #1a7f4b; --radius: 10px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #16181c; --panel: #1f2227; --fg: #e8eaed; --muted: #9aa0a6; --line: #33373d;
+            --base: #6b7785; --pos: #5b93ff; --gap: #2b3036; --ok: #4cc38a; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg);
+         font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 28px 20px 48px; display: flex; flex-direction: column; gap: 24px; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; }
+  h1 { font: 400 28px/1.2 Georgia, "Times New Roman", serif; margin: 0; }
+  .status { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 10px; }
+  button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line);
+           background: var(--panel); color: var(--fg); cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+  .tile .label { font-size: 13px; color: var(--muted); }
+  .tile .value { font: 400 34px/1.15 Georgia, serif; margin-top: 6px; font-variant-numeric: tabular-nums; }
+  .tile .sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .tile.key { border-color: var(--muted); }
+  .good { color: var(--ok); }
+  h2 { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+  .sub2 { font-size: 13px; color: var(--muted); margin: 0 0 16px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .bars { display: flex; flex-direction: column; gap: 8px; }
+  .bar-row { display: grid; grid-template-columns: minmax(110px, 260px) 1fr 70px; gap: 10px; align-items: center; font-size: 13px; }
+  .bar-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .track { display: flex; height: 20px; background: var(--gap); border-radius: 4px; overflow: hidden; }
+  .track span { display: block; height: 100%; }
+  .bar-gap { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tablewrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+  th { text-align: right; font-weight: 600; font-size: 12px; color: var(--muted); padding: 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { text-align: right; padding: 8px; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child { text-align: left; }
+  td.strong { font-weight: 600; }
+  .mini { display: inline-block; width: 60px; height: 6px; background: var(--gap); border-radius: 3px; margin-left: 6px; vertical-align: middle; overflow: hidden; }
+  .mini i { display: block; height: 100%; background: var(--pos); }
+  .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+  .f-row { display: grid; grid-template-columns: minmax(130px, 1.2fr) 2fr auto; gap: 10px; align-items: center; padding: 6px 0; }
+  .f-track { height: 10px; background: var(--gap); border-radius: 5px; overflow: hidden; }
+  .f-track i { display: block; height: 100%; border-radius: 5px; }
+  .f-n { font-variant-numeric: tabular-nums; min-width: 3ch; text-align: right; }
+  .msg { color: var(--muted); padding: 12px 0; }
+  .error { color: #c0392b; }
+  details { font-size: 13px; color: var(--muted); }
+  details p { max-width: 80ch; }
+  .tip { position: fixed; pointer-events: none; background: var(--panel); border: 1px solid var(--line);
+         box-shadow: 0 6px 20px rgba(0,0,0,.15); border-radius: 8px; padding: 8px 12px; font-size: 12px; line-height: 1.5; z-index: 10; }
+  .tip .k { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Outreach: gap to 100 stores per DMA</h1>
+    <div class="status"><span id="updated">Loading…</span><button id="refresh">Reload</button></div>
+  </header>
+
+  <section class="tiles">
+    <div class="card tile"><div class="label">Gap before campaign</div><div class="value" id="k-startgap">—</div><div class="sub">100 per DMA minus pre-campaign count</div></div>
+    <div class="card tile"><div class="label">Minus positive responses</div><div class="value good" id="k-positive">—</div><div class="sub">In the 18 DMAs, since launch</div></div>
+    <div class="card tile key"><div class="label">Current gap</div><div class="value" id="k-gap">—</div><div class="sub">Stores still needed to reach 100 per DMA</div></div>
+    <div class="card tile"><div class="label">Current count</div><div class="value" id="k-current">—</div><div class="sub">Of <span id="k-target">—</span> target</div></div>
+    <div class="card tile"><div class="label">Progress to target</div><div class="value" id="k-pct">—</div><div class="sub">Current ÷ target</div></div>
+  </section>
+
+  <section class="card">
+    <h2>Where each DMA stands against 100</h2>
+    <p class="sub2">Sorted by smallest current gap first. The number after each bar is the current gap. Hover a bar for details.</p>
+    <div class="legend">
+      <span><i style="background:var(--base)"></i>Pre-campaign</span>
+      <span><i style="background:var(--pos)"></i>Positive responses (taken off the gap)</span>
+      <span><i style="background:var(--gap);border:1px solid var(--line)"></i>Current gap</span>
+    </div>
+    <div class="bars" id="bars"><div class="msg">Loading…</div></div>
+  </section>
+
+  <section class="card">
+    <h2>DMA detail</h2>
+    <p class="sub2">Positive responses count when a lead's city is assigned to the DMA on the City Map tab of the tracker.</p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th>DMA / Market</th><th>Pre-campaign</th><th>Gap before campaign</th><th>Minus positive responses</th>
+          <th>Current gap</th><th>Current count</th><th>% of target</th><th>Leads received</th>
+        </tr></thead>
+        <tbody id="dma-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="two">
+    <section class="card">
+      <h2>Campaign funnel</h2>
+      <p class="sub2">All leads in the tracker, every location.</p>
+      <div id="funnel"><div class="msg">Loading…</div></div>
+    </section>
+    <section class="card">
+      <h2>Positive responses outside the 18 DMAs</h2>
+      <p class="sub2">Cities not on the City Map tab. Add a city there with its DMA and it moves into the counts above.</p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>City</th><th>Positive responses</th></tr></thead>
+          <tbody id="unmapped"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <details>
+    <summary>How the numbers are worked out</summary>
+    <p>The pre-campaign count for each DMA is fixed at the figures recorded before outreach began. A lead counts as a positive response when its Response column says "Positive". Gap before campaign is 100 minus the pre-campaign count. Each positive response from a city mapped to that DMA is taken off the gap, so current gap = gap before campaign − positive responses, never below zero. Everything is calculated in the outreach tracker Google Sheet; this page syncs from it every 2 hours.</p>
+  </details>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script>
+  var REFRESH_MS = 2 * 60 * 60 * 1000; // 2 hours
+  var nf = new Intl.NumberFormat('en-US');
+  var fmt = function (x) { return nf.format(Math.round(x || 0)); };
+  var pctFmt = function (x, d) { return ((x || 0) * 100).toFixed(d) + '%'; };
+  var $ = function (id) { return document.getElementById(id); };
+  var el = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+  function load() {
+    $('refresh').disabled = true;
+    $('updated').textContent = 'Updating…';
+    fetch('/api/dashboard', { cache: 'no-store' })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || r.statusText); return j; }); })
+      .then(function (d) { render(d); $('refresh').disabled = false; })
+      .catch(function (err) {
+        $('updated').textContent = 'Could not load: ' + err.message;
+        $('updated').className = 'error';
+        $('refresh').disabled = false;
+      });
+  }
+
+  function render(d) {
+    var k = d.kpi;
+    $('k-startgap').textContent = fmt(k.startgap);
+    $('k-positive').textContent = fmt(k.positive);
+    $('k-gap').textContent = fmt(k.gap);
+    $('k-current').textContent = fmt(k.current);
+    $('k-target').textContent = fmt(k.target);
+    $('k-pct').textContent = pctFmt(k.pct, 1);
+    $('updated').className = '';
+    $('updated').textContent = 'Synced from sheet ' + new Date(d.syncedAt).toLocaleString();
+
+    var rows = d.dma.slice().sort(function (a, b) { return (a.gap - b.gap) || (b.current - a.current); });
+
+    // Bars
+    var bars = $('bars'); bars.replaceChildren();
+    var tip = $('tip');
+    rows.forEach(function (r) {
+      var total = Math.max(r.target || 100, r.baseline + r.positive);
+      var row = el('div', 'bar-row');
+      var lab = el('div', 'bar-label', r.dma); lab.title = r.dma;
+      var track = el('div', 'track');
+      var b = el('span'); b.style.width = (r.baseline / total * 100) + '%'; b.style.background = 'var(--base)';
+      var p = el('span'); p.style.width = (r.positive / total * 100) + '%'; p.style.background = 'var(--pos)';
+      track.append(b, p);
+      track.addEventListener('mousemove', function (ev) {
+        tip.replaceChildren();
+        var h = el('div', null, r.dma); h.style.fontWeight = '600'; tip.append(h);
+        [['Pre-campaign count', fmt(r.baseline)], ['Gap before campaign', fmt(r.startgap)],
+         ['Positive responses', '−' + fmt(r.positive)], ['Current gap', fmt(r.gap)],
+         ['Current count', fmt(r.current) + ' of ' + fmt(r.target)], ['Leads received', fmt(r.leads)]]
+          .forEach(function (kv) { var line = el('div'); line.append(el('span', 'k', kv[0] + ': '), document.createTextNode(kv[1])); tip.append(line); });
+        tip.hidden = false;
+        var x = Math.min(window.innerWidth - tip.offsetWidth - 8, ev.clientX + 14);
+        tip.style.left = x + 'px'; tip.style.top = (ev.clientY - tip.offsetHeight - 10) + 'px';
+      });
+      track.addEventListener('mouseleave', function () { tip.hidden = true; });
+      row.append(lab, track, el('div', 'bar-gap', fmt(r.gap) + ' to go'));
+      bars.append(row);
+    });
+
+    // Table
+    var tb = $('dma-rows'); tb.replaceChildren();
+    rows.forEach(function (r) {
+      var tr = el('tr');
+      tr.append(el('td', null, r.dma), el('td', null, fmt(r.baseline)), el('td', null, fmt(r.startgap)),
+        el('td', r.positive ? 'good' : null, fmt(r.positive)), el('td', 'strong', fmt(r.gap)), el('td', null, fmt(r.current)));
+      var c = el('td'); c.append(document.createTextNode(pctFmt(r.pct, 0)));
+      var mini = el('span', 'mini'); var fi = el('i'); fi.style.width = Math.min(100, r.pct * 100) + '%'; mini.append(fi); c.append(mini);
+      tr.append(c, el('td', null, fmt(r.leads)));
+      tb.append(tr);
+    });
+
+    // Funnel
+    var fun = $('funnel'); fun.replaceChildren();
+    var stages = d.funnel.filter(function (s) { return !/outside/i.test(s.stage); });
+    var max = Math.max.apply(null, stages.map(function (s) { return s.count; }).concat([1]));
+    stages.forEach(function (s, i) {
+      var row = el('div', 'f-row');
+      var t = el('div', 'f-track'); var f = el('i'); f.style.width = (s.count / max * 100) + '%';
+      f.style.background = i < 2 ? 'var(--base)' : 'var(--pos)'; t.append(f);
+      row.append(el('div', null, s.stage.replace(/^Stage: /, '')), t, el('div', 'f-n', fmt(s.count)));
+      fun.append(row);
+    });
+
+    // Unmapped
+    var um = $('unmapped'); um.replaceChildren();
+    if (!d.unmapped.length) {
+      var tr0 = el('tr'); var td0 = el('td', 'msg', 'Every city with a positive response is mapped to a DMA.'); td0.colSpan = 2; tr0.append(td0); um.append(tr0);
+    } else {
+      d.unmapped.slice().sort(function (a, b) { return b.positive - a.positive || a.city.localeCompare(b.city); })
+        .forEach(function (u) { var tr = el('tr'); tr.append(el('td', null, u.city), el('td', null, fmt(u.positive))); um.append(tr); });
+    }
+  }
+
+  $('refresh').addEventListener('click', load);
+  load();
+  setInterval(load, REFRESH_MS);
+</script>
+</body>
+</html>
