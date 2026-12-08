@@ -57,11 +57,14 @@ npm start          # http://localhost:3000
 |---|---|---|
 | `CACHE_MINUTES` | `120` | How often to re-read the sheet |
 | `SPREADSHEET_ID` | the tracker's ID | Point at a different sheet |
-| `SUMMARY_TAB` | `Dashboard` | Tab the numbers are read from |
+| `SUMMARY_TAB` | `Dashboard` | Tab the gap numbers are read from |
+| `REPORT_TAB` | `Campaign Report` | Tab the campaign report is read from |
 
 ## Keep in the sheet
-The numbers are calculated on the **Dashboard** tab from **Leads** and **City Map**. Don't rename those
-tabs or move the cells in Dashboard A6:I60. To count a new city toward a DMA, add it on **City Map**.
+The numbers are calculated on the **Dashboard** tab from **Leads** and **City Map**. The campaign report section reads
+the **Campaign Report** tab. Don't rename those tabs or move the cells in Dashboard A6:I60.
+New rows in the Campaign Report tables (a new team member, platform or ad) show up automatically as
+long as they sit directly under their table's existing rows. To count a new city toward a DMA, add it on **City Map**.
 
 ## Troubleshooting
 - **"Could not read the Google Sheet"**: check the env variable holds the full JSON, that the Sheets
