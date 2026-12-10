@@ -62,7 +62,7 @@ npm start          # http://localhost:3000
 
 ## Keep in the sheet
 The numbers are calculated on the **Dashboard** tab from **Leads** and **City Map**. The campaign report section reads
-the **Campaign Report** tab. Don't rename those tabs or move the cells in Dashboard A6:I60.
+the **Campaign Report** tab. Don't rename those tabs or move the cells in Dashboard A6:J150.
 New rows in the Campaign Report tables (a new team member, platform or ad) show up automatically as
 long as they sit directly under their table's existing rows. To count a new city toward a DMA, add it on **City Map**.
 
@@ -70,3 +70,19 @@ long as they sit directly under their table's existing rows. To count a new city
 - **"Could not read the Google Sheet"**: check the env variable holds the full JSON, that the Sheets
   API is enabled, and that the sheet is shared with the service account email.
 - **Numbers look stale**: they refresh every 2 hours. Lower `CACHE_MINUTES` for faster updates.
+
+## What the dashboard shows
+- **Dashboard:** KPI cards, DMA filters (search with suggestions, gap status, positive responses, sort), daily leads and
+  positive responses trend, response mix (donut), gap closing over time per DMA, uncontacted backlog by age with a
+  "call first" list, gap-to-100 chart and table for the 30 DMAs, campaign funnel, and positive responses outside the DMAs.
+- **Leads / Leads by City:** every lead without names, phones or emails, with search and filters.
+- **Campaign Report:** outreach and results cards, pipeline stages, responses, coverage, and team / platform / ad tables.
+- **City Breakdown:** per-city leads, contacts and results with DMA and positive-response filters.
+
+Charts use d3, loaded from cdn.jsdelivr.net, so the page needs internet access to draw them.
+
+## Branding and theme
+- `public/logo-light.png` (dark text) shows in the light theme and `public/logo-dark.png` (white text) in the dark theme.
+- `public/favicon.png` and `public/apple-touch-icon.png` are the browser tab and phone home-screen icons.
+- The Light/Dark button at the top switches theme. The choice is remembered on that device; the first visit follows the device's setting.
+To change a logo, replace the file with one of the same name.
