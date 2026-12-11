@@ -169,10 +169,10 @@
 
   <div class="panel" id="tab-dashboard" role="tabpanel">
   <section class="tiles">
-    <div class="card tile"><div class="label">Gap before campaign</div><div class="value" id="k-startgap">—</div><div class="sub">100 per DMA minus pre-campaign count</div></div>
-    <div class="card tile"><div class="label">Minus positive responses</div><div class="value good" id="k-positive">—</div><div class="sub">In the 30 DMAs, since launch</div></div>
+    <div class="card tile"><div class="label">Store count</div><div class="value" id="k-current">—</div><div class="sub">Back-office count across 30 DMAs, of <span id="k-target">—</span> target</div></div>
     <div class="card tile key"><div class="label">Current gap</div><div class="value" id="k-gap">—</div><div class="sub">Stores still needed to reach 100 per DMA</div></div>
-    <div class="card tile"><div class="label">Current count</div><div class="value" id="k-current">—</div><div class="sub">Of <span id="k-target">—</span> target</div></div>
+    <div class="card tile"><div class="label">Pipeline: positive responses</div><div class="value good" id="k-positive">—</div><div class="sub">Interested, not yet in the store count</div></div>
+    <div class="card tile"><div class="label">Gap if pipeline converts</div><div class="value" id="k-startgap">—</div><div class="sub">Current gap minus positive responses</div></div>
     <div class="card tile"><div class="label">Progress to target</div><div class="value" id="k-pct">—</div><div class="sub">Each DMA counted up to 100</div></div>
   </section>
 
@@ -211,8 +211,8 @@
 
   <div class="two two-wide">
     <section class="card">
-      <h2>Gap closing over time</h2>
-      <p class="sub2">How a DMA's gap to 100 has shrunk as positive responses came in, by the day each lead arrived.</p>
+      <h2>Pipeline building against the gap</h2>
+      <p class="sub2">Starts at the DMA's current gap and steps down for each positive response, by the day the lead arrived: the gap left if every positive so far converts.</p>
       <div class="filters"><label class="flabel">DMA<select class="filter-sel" id="gap-dma" aria-label="Choose a DMA"></select></label></div>
       <div class="chart-fill" id="gap-chart"></div>
     </section>
@@ -235,8 +235,8 @@
     <h2>Where each DMA stands against 100</h2>
     <p class="sub2">Sorted by smallest current gap first. The number after each bar is the current gap. Hover a bar for details.</p>
     <div class="legend">
-      <span><i style="background:var(--base)"></i>Pre-campaign</span>
-      <span><i style="background:var(--pos)"></i>Positive responses (taken off the gap)</span>
+      <span><i style="background:var(--base)"></i>Store count</span>
+      <span><i style="background:var(--pos)"></i>Pipeline (positive responses, not yet counted)</span>
       <span><i style="background:var(--gap);border:1px solid var(--line)"></i>Current gap</span>
     </div>
     <div class="bars" id="bars"><div class="msg">Loading…</div></div>
@@ -244,12 +244,12 @@
 
   <section class="card">
     <h2>DMA detail</h2>
-    <p class="sub2">Positive responses count when a lead's city is assigned to the DMA on the City Map tab of the tracker.</p>
+    <p class="sub2">Store count comes from the back office. Pipeline is positive responses from cities mapped to the DMA on the City Map tab, not yet in the store count.</p>
     <div class="tablewrap">
       <table>
         <thead><tr>
-          <th>DMA / Market</th><th>Pre-campaign</th><th>Gap before campaign</th><th>Minus positive responses</th>
-          <th>Current gap</th><th>Current count</th><th>% of target</th><th>Leads received</th>
+          <th>DMA / Market</th><th>Store count</th><th>Current gap</th><th>Pipeline (positive)</th>
+          <th>Gap if pipeline converts</th><th>% of target</th><th>Leads received</th>
         </tr></thead>
         <tbody id="dma-rows"></tbody>
       </table>
@@ -507,9 +507,8 @@
       track.addEventListener('mousemove', function (ev) {
         tip.replaceChildren();
         var h = el('div', null, r.dma); h.style.fontWeight = '600'; tip.append(h);
-        [['Pre-campaign count', fmt(r.baseline)], ['Gap before campaign', fmt(r.startgap)],
-         ['Positive responses', fmt(r.positive)], ['Current gap', fmt(r.gap)],
-         ['Current count', fmt(r.current) + ' of ' + fmt(r.target)], ['Leads received', fmt(r.leads)]]
+        [['Store count', fmt(r.baseline) + ' of ' + fmt(r.target)], ['Current gap', fmt(r.gap)],
+         ['Pipeline (positive)', fmt(r.positive)], ['Gap if pipeline converts', fmt(r.startgap)], ['Leads received', fmt(r.leads)]]
           .forEach(function (kv) { var line = el('div'); line.append(el('span', 'k', kv[0] + ': '), document.createTextNode(kv[1])); tip.append(line); });
         tip.hidden = false;
         var x = Math.min(window.innerWidth - tip.offsetWidth - 8, ev.clientX + 14);
@@ -525,8 +524,8 @@
     var tb = $('dma-rows'); tb.replaceChildren();
     rows.forEach(function (r) {
       var tr = el('tr');
-      tr.append(el('td', null, r.dma), el('td', null, fmt(r.baseline)), el('td', null, fmt(r.startgap)),
-        el('td', r.positive ? 'good' : null, fmt(r.positive)), el('td', 'strong', fmt(r.gap)), el('td', null, fmt(r.current)));
+      tr.append(el('td', null, r.dma), el('td', null, fmt(r.baseline)), el('td', 'strong', fmt(r.gap)),
+        el('td', r.positive ? 'good' : null, fmt(r.positive)), el('td', null, fmt(r.startgap)));
       var c = el('td'); c.append(document.createTextNode(pctFmt(r.pct, 0)));
       var mini = el('span', 'mini'); var fi = el('i'); fi.style.width = Math.min(100, r.pct * 100) + '%'; mini.append(fi); c.append(mini);
       tr.append(c, el('td', null, fmt(r.leads)));
@@ -685,8 +684,8 @@
     var c = chartBox('gap-chart'), d = (latest.dma || []).filter(function (r) { return r.dma === gapDma; })[0], gs = gapSeries();
     if (!d || !gs.start) { c.box.append(el('div', 'chart-msg', 'Choose a DMA to see its gap over time.')); return; }
     var rows = [], cum = 0, byDay = gs.pos[d.dma] || {}, end = todayKey();
-    for (var k = gs.start; k <= end; k = nextKey(k)) { cum += byDay[k] || 0; rows.push({ t: localDate(k), positives: cum, gap: Math.max(0, d.startgap - cum) }); }
-    var m = { top: 12, right: 16, bottom: 28, left: 36 }, W = c.W, H = c.H, start = d.startgap;
+    for (var k = gs.start; k <= end; k = nextKey(k)) { cum += byDay[k] || 0; rows.push({ t: localDate(k), positives: cum, gap: Math.max(0, d.gap - cum) }); }
+    var m = { top: 12, right: 16, bottom: 28, left: 36 }, W = c.W, H = c.H, start = d.gap;
     var lo = Math.max(0, Math.floor((d3.min(rows, function (r) { return r.gap; }) - 5) / 5) * 5);
     var x = d3.scaleTime().domain(d3.extent(rows, function (r) { return r.t; })).range([m.left, W - m.right]);
     var y = d3.scaleLinear().domain([lo, Math.max(start + 2, lo + 5)]).range([H - m.bottom, m.top]);
@@ -700,11 +699,11 @@
       .style('fill', 'none').style('stroke', 'var(--pos)').style('stroke-width', 2);
     var last = rows[rows.length - 1];
     svg.append('text').attr('x', x(last.t) - 4).attr('y', y(last.gap) - 8).attr('text-anchor', 'end').style('fill', 'var(--fg)').style('font-size', '12px')
-      .text('Gap now ' + fmt(last.gap) + ' (was ' + fmt(start) + ')');
+      .text('If all convert: ' + fmt(last.gap) + ' (gap now ' + fmt(start) + ')');
     svg.append('rect').attr('x', m.left).attr('y', m.top).attr('width', W - m.left - m.right).attr('height', H - m.top - m.bottom).style('fill', 'transparent')
       .on('mousemove', function (ev) {
         var t0 = x.invert(d3.pointer(ev)[0]), r = rows.reduce(function (b, cur) { return cur.t <= t0 ? cur : b; }, rows[0]);
-        showTip(ev, [d3.timeFormat('%b %-d')(r.t), ['Gap', fmt(r.gap)], ['Positive responses so far', fmt(r.positives)]]);
+        showTip(ev, [d3.timeFormat('%b %-d')(r.t), ['Gap if these convert', fmt(r.gap)], ['Positive responses so far', fmt(r.positives)]]);
       })
       .on('mouseleave', hideTip);
   }
