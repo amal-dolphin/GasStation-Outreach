@@ -411,12 +411,13 @@
         <label class="flabel">State<select class="filter" data-table="ibc" data-col="state" data-auto="ibc" aria-label="Filter IBC stores by state"></select></label>
         <label class="flabel">City<select class="filter" data-table="ibc" data-col="city" data-auto="ibc" aria-label="Filter IBC stores by city"></select></label>
         <label class="flabel">Regional manager<select class="filter" data-table="ibc" data-col="rm" data-auto="ibc" aria-label="Filter IBC stores by regional manager"></select></label>
+        <label class="flabel">Matched by<select class="filter" data-table="ibc" data-col="matched" data-auto="ibc" aria-label="Filter IBC stores by how they were matched to a DMA"></select></label>
         <label class="flabel">DMA gap<select class="filter" data-table="ibc" data-col="dmagap" aria-label="Filter by DMA gap"><option value="">All DMAs</option><option value="open">DMAs with a gap</option><option value="met">DMAs at 100</option></select></label>
         <button class="clear" type="button">Clear filters</button>
       </div>
       <p class="count" id="ibc-count"></p>
       <div class="tablewrap scroll"><table class="left">
-        <thead><tr><th>Store</th><th>Address</th><th>City</th><th>State</th><th>Zip</th><th>DMA</th><th>Regional manager</th><th>IBC #</th></tr></thead>
+        <thead><tr><th>Store</th><th>Address</th><th>City</th><th>State</th><th>Zip</th><th>DMA</th><th>Regional manager</th><th>IBC #</th><th>Matched by</th></tr></thead>
         <tbody id="ibc-store-rows"></tbody>
       </table></div>
       <div class="more" id="ibc-more"></div>
@@ -929,18 +930,18 @@
     ((latest && latest.dma) || []).forEach(function (d) { dm[d.dma] = d; });
     ibcStores.forEach(function (s) { var k = s.dma || 'Not mapped'; by[k] = (by[k] || 0) + 1; (names[k] = names[k] || {})[s.ibc_dma || k] = 1; });
     var ct = $('ibc-count-rows'); ct.replaceChildren();
-    var tI = 0, tB = 0, tG = 0, tC = 0, keys = Object.keys(by).sort(function (x, y) { return by[y] - by[x] || x.localeCompare(y); });
+    var tI = 0, tB = 0, tG = 0, tC = 0, keys = Object.keys(by).sort(function (x, y) { return (dm[x] ? 0 : 1) - (dm[y] ? 0 : 1) || by[y] - by[x] || x.localeCompare(y); });
     keys.forEach(function (k) {
       var d = dm[k], n = by[k], g = d ? (d.gap || 0) : null, cv = g == null ? null : Math.min(g, n);
       tI += n; tB += d ? (d.baseline || 0) : 0; tG += g || 0; tC += cv || 0;
       var tr = el('tr');
-      tr.append(el('td', null, Object.keys(names[k]).join(', ')), el('td', null, k), el('td', 'strong', fmt(n)),
+      tr.append(el('td', null, d ? Object.keys(names[k]).join(', ') : '—'), el('td', null, k), el('td', 'strong', fmt(n)),
         el('td', null, (ibcStores.length ? (n / ibcStores.length * 100).toFixed(1) : '0') + '%'),
         el('td', null, d ? fmt(d.baseline || 0) : '—'), el('td', null, g == null ? '—' : g > 0 ? fmt(g) : 'Target met'),
         el('td', cv ? 'good' : null, cv == null ? '—' : fmt(cv)));
       ct.append(tr);
     });
-    if (keys.length) { var tt = el('tr', 'total'); tt.append(el('td', 'strong', 'Total (' + keys.length + ' DMAs)'), el('td'), el('td', 'strong', fmt(tI)), el('td', null, '100%'), el('td', null, fmt(tB)), el('td', null, fmt(tG)), el('td', 'good', fmt(tC))); ct.append(tt); }
+    if (keys.length) { var tt = el('tr', 'total'); tt.append(el('td', 'strong', 'Total (' + keys.filter(function (k) { return dm[k]; }).length + ' DMAs' + (keys.some(function (k) { return !dm[k]; }) ? ' + outside' : '') + ')'), el('td'), el('td', 'strong', fmt(tI)), el('td', null, '100%'), el('td', null, fmt(tB)), el('td', null, fmt(tG)), el('td', 'good', fmt(tC))); ct.append(tt); }
     renderIbcStores();
   }
   function renderIbcStores() {
@@ -949,7 +950,7 @@
       .filter(function (s) { return hit(s, q, ['store', 'address', 'city', 'zip', 'state', 'dma', 'rm', 'ibc_id']) && passes(s, fs); })
       .sort(function (a, b) { return a.dma.localeCompare(b.dma) || a.city.localeCompare(b.city) || a.store.localeCompare(b.store); });
     $('ibc-count').textContent = list.length === ibcStores.length ? fmt(list.length) + ' stores' : fmt(list.length) + ' of ' + fmt(ibcStores.length) + ' stores';
-    fillRows($('ibc-store-rows'), list.slice(0, ibcLimit), ['store', 'address', 'city', 'state', 'zip', 'dma', 'rm', 'ibc_id'], 'No IBC stores match these filters.');
+    fillRows($('ibc-store-rows'), list.slice(0, ibcLimit), ['store', 'address', 'city', 'state', 'zip', 'dma', 'rm', 'ibc_id', 'matched'], 'No IBC stores match these filters.');
     var more = $('ibc-more'); more.replaceChildren();
     if (list.length > 50) {
       var shown = Math.min(ibcLimit, list.length);
