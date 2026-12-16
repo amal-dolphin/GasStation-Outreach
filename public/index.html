@@ -133,6 +133,12 @@
   .check input { margin: 0; }
   #ibc-count-table th:nth-child(2), #ibc-count-table td:nth-child(2) { text-align: left; }
   #ibc-count-table tr.total td { font-weight: 600; border-top: 2px solid var(--line); }
+  .map { height: 460px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+  .map .msg { padding: 16px; }
+  .map-tip { font: 13px/1.5 system-ui, sans-serif; color: #202124; min-width: 190px; }
+  .map-tip b { display: block; font-size: 14px; margin-bottom: 4px; }
+  .map-tip span { color: #5f6368; }
+  @media (max-width: 700px) { .map { height: 340px; } }
   .note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
   .filterbar { padding: 14px 20px; }
   .filterbar .filters { margin-bottom: 6px; }
@@ -239,6 +245,17 @@
       <div class="more" id="callfirst-more"></div>
     </section>
   </div>
+
+  <section class="card" id="map-section">
+    <h2>DMA map: gap to 100</h2>
+    <p class="sub2">One circle per DMA, sized and colored by the current gap. Follows the filters above. Click a circle for details.</p>
+    <div class="legend">
+      <span><i style="background:#2e8b57"></i>Target met</span>
+      <span><i style="background:#e0a100"></i>Gap 1–50</span>
+      <span><i style="background:#d9534f"></i>Gap over 50</span>
+    </div>
+    <div id="dma-map" class="map"><div class="msg">Loading map…</div></div>
+  </section>
 
   <section class="card">
     <h2>Where each DMA stands against 100</h2>
@@ -556,6 +573,7 @@
     if (!latest) return;
     var d = latest;
     var rows = dmaView(d.dma);
+    renderMap(rows);
     $('dma-count').textContent = rows.length === d.dma.length ? 'Showing all ' + d.dma.length + ' DMAs' : 'Showing ' + rows.length + ' of ' + d.dma.length + ' DMAs';
 
     // Bars
@@ -1019,6 +1037,78 @@
   tabs.forEach(function (b) { b.addEventListener('click', function () { showTab(b.getAttribute('data-tab')); }); });
   if (tabs.some(function (b) { return '#' + b.getAttribute('data-tab') === location.hash; })) showTab(location.hash.slice(1));
 
+  // ---------- Google map of DMAs ----------
+  // Center of each DMA's main city. Matched to the sheet's DMA name by its first words.
+  var DMA_POS = [
+    [/^new york/i, 40.7128, -74.006], [/^los angeles/i, 34.0522, -118.2437], [/^chicago/i, 41.8781, -87.6298],
+    [/^dallas/i, 32.7767, -96.797], [/^philadelphia/i, 39.9526, -75.1652], [/^houston/i, 29.7604, -95.3698],
+    [/^atlanta/i, 33.749, -84.388], [/^washington/i, 38.9072, -77.0369], [/^san francisco/i, 37.7749, -122.4194],
+    [/^boston/i, 42.3601, -71.0589], [/^tampa/i, 27.9506, -82.4572], [/^phoenix/i, 33.4484, -112.074],
+    [/^seattle/i, 47.6062, -122.3321], [/^detroit/i, 42.3314, -83.0458], [/^orlando/i, 28.5384, -81.3789],
+    [/^minneapolis/i, 44.9778, -93.265], [/^denver/i, 39.7392, -104.9903], [/^miami/i, 25.7617, -80.1918],
+    [/^cleveland/i, 41.4993, -81.6944], [/^sacramento/i, 38.5816, -121.4944], [/^charlotte/i, 35.2271, -80.8431],
+    [/^raleigh/i, 35.7796, -78.6382], [/^portland/i, 45.5152, -122.6784], [/^st\.? ?louis|^saint louis/i, 38.627, -90.1994],
+    [/^nashville/i, 36.1627, -86.7816], [/^indianapolis/i, 39.7684, -86.1581], [/^salt lake/i, 40.7608, -111.891],
+    [/^pittsburgh/i, 40.4406, -79.9959], [/^baltimore/i, 39.2904, -76.6122], [/^san diego/i, 32.7157, -117.1611]
+  ];
+  var DARK_MAP = [
+    { elementType: 'geometry', stylers: [{ color: '#1f2227' }] }, { elementType: 'labels.text.fill', stylers: [{ color: '#9aa0a6' }] },
+    { elementType: 'labels.text.stroke', stylers: [{ color: '#16181c' }] }, { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#33373d' }] },
+    { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0e1a26' }] }, { featureType: 'poi', stylers: [{ visibility: 'off' }] },
+    { featureType: 'administrative', elementType: 'geometry.stroke', stylers: [{ color: '#4a4f57' }] }
+  ];
+  var gmap = null, mapMarkers = [], mapInfo = null, mapRows = null, mapState = 'loading';
+  function dmaPos(name) { for (var i = 0; i < DMA_POS.length; i++) if (DMA_POS[i][0].test(name)) return { lat: DMA_POS[i][1], lng: DMA_POS[i][2] }; return null; }
+  function mapMsg(text) { var m = $('dma-map'); m.replaceChildren(el('div', 'msg', text)); }
+  function renderMap(rows) {
+    mapRows = rows;
+    if (!gmap || !window.google || !google.maps) return;
+    mapMarkers.forEach(function (m) { m.setMap(null); }); mapMarkers = [];
+    var bounds = new google.maps.LatLngBounds(), n = 0, cov = ibcCov();
+    rows.forEach(function (r) {
+      var pos = dmaPos(r.dma); if (!pos) return;
+      var gap = Math.max(0, r.gap || 0);
+      var color = gap <= 0 ? '#2e8b57' : gap <= 50 ? '#e0a100' : '#d9534f';
+      var mk = new google.maps.Marker({
+        map: gmap, position: pos, title: r.dma + ': ' + (gap ? gap + ' to go' : 'target met'),
+        icon: { path: google.maps.SymbolPath.CIRCLE, scale: 9 + Math.sqrt(gap) * 1.6, fillColor: color, fillOpacity: 0.8, strokeColor: '#ffffff', strokeWeight: 1.5 },
+        label: { text: gap ? String(gap) : '✓', color: '#ffffff', fontSize: '11px', fontWeight: '600' }
+      });
+      mk.addListener('click', function () {
+        var c = cov[r.dma], box = el('div', 'map-tip');
+        box.append(el('b', null, r.dma));
+        [['Store count', fmt(r.baseline || 0) + ' of ' + fmt(r.target || 100)], ['Current gap', gap ? fmt(gap) : 'Target met'],
+         ['Pipeline (positive)', fmt(r.positive || 0)], ['Gap if pipeline converts', fmt(r.startgap || 0)],
+         ['IBC stores', c ? fmt(c.ibc) : '—'], ['IBC can cover', c ? fmt(c.cover) : '—']].forEach(function (kv) {
+          var line = el('div'); line.append(el('span', null, kv[0] + ': '), document.createTextNode(kv[1])); box.append(line);
+        });
+        mapInfo.setContent(box); mapInfo.open({ map: gmap, anchor: mk });
+      });
+      mapMarkers.push(mk); bounds.extend(pos); n++;
+    });
+    if (n === 1) { gmap.setCenter(bounds.getCenter()); gmap.setZoom(8); }
+    else if (n > 1) gmap.fitBounds(bounds, 40);
+    else { gmap.setCenter({ lat: 39.5, lng: -98.35 }); gmap.setZoom(4); }
+  }
+  window.__odMapReady = function () {
+    $('dma-map').replaceChildren();
+    gmap = new google.maps.Map($('dma-map'), {
+      center: { lat: 39.5, lng: -98.35 }, zoom: 4, mapTypeControl: false, streetViewControl: false, fullscreenControl: true,
+      styles: themeNow() === 'dark' ? DARK_MAP : null
+    });
+    mapInfo = new google.maps.InfoWindow();
+    mapState = 'ready';
+    if (mapRows) renderMap(mapRows);
+  };
+  window.gm_authFailure = function () { gmap = null; mapMsg('Google Maps refused the API key. Check that the Maps JavaScript API is enabled and the key allows this website\'s address.'); };
+  fetch('/api/config').then(function (r) { return r.json(); }).then(function (cfg) {
+    if (!cfg || !cfg.mapsKey) { mapState = 'nokey'; mapMsg('Map not set up yet: add GOOGLE_MAPS_API_KEY in your host\'s environment variables, then redeploy.'); return; }
+    var s = document.createElement('script');
+    s.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(cfg.mapsKey) + '&callback=__odMapReady&loading=async';
+    s.async = true; s.onerror = function () { mapMsg('The map could not load from Google.'); };
+    document.head.append(s);
+  }).catch(function () { mapMsg('The map could not load.'); });
+
   // Light / dark toggle
   function themeNow() { return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light'; }
   function paintToggle() {
@@ -1034,6 +1124,7 @@
     try { localStorage.setItem('od-theme', t); } catch (e) {}
     paintToggle();
     if (latest) { renderTrend(); renderMix(); renderGap(); }
+    if (gmap) gmap.setOptions({ styles: t === 'dark' ? DARK_MAP : null });
   });
   paintToggle();
 

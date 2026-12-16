@@ -52,9 +52,23 @@ export GOOGLE_SERVICE_ACCOUNT_KEY="$(cat path/to/key.json)"
 npm start          # http://localhost:3000
 ```
 
+## Map (Google Maps)
+The Dashboard tab has a map of the 30 DMAs. It needs a Google Maps browser key:
+1. In [Google Cloud Console](https://console.cloud.google.com/), in the same project, open **APIs & Services > Library**
+   and enable **Maps JavaScript API** (billing must be on for the project; normal dashboard use stays in the free monthly credit).
+2. **APIs & Services > Credentials > Create credentials > API key.**
+3. Click the key and restrict it:
+   - **Application restrictions: Websites**, and add your site, e.g. `https://your-project.vercel.app/*` and `https://yourdomain.com/*`.
+   - **API restrictions: Restrict key > Maps JavaScript API.**
+4. Add the environment variable `GOOGLE_MAPS_API_KEY` with the key as its value, then redeploy.
+
+This key is sent to the browser (all Google Maps keys are), so the website restriction is what stops others using it.
+It is not the service account key: never put the service account key here.
+
 ## Settings (optional environment variables)
 | Variable | Default | Meaning |
 |---|---|---|
+| `GOOGLE_MAPS_API_KEY` | none | Browser key for the DMA map (see Map above) |
 | `CACHE_MINUTES` | `120` | How often to re-read the sheet |
 | `SPREADSHEET_ID` | the tracker's ID | Point at a different sheet |
 | `SUMMARY_TAB` | `Dashboard` | Tab the gap numbers are read from |

@@ -6,6 +6,7 @@ const { getDashboardData, CACHE_MS } = require('./lib/sheet');
 
 const app = express();
 app.get('/api/dashboard', dashboard);
+app.get('/api/config', require('./api/config'));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Background sync: read the sheet every 2 hours even if nobody has the page open.
