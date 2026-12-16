@@ -279,6 +279,12 @@
   <section class="card">
     <h2>Where the count is still pending</h2>
     <p class="sub2">DMAs still short of 100 after counting every positive response (Marketing Outreach) and every IBC store, largest shortfall first. Follows the filters above.</p>
+    <div class="sources" role="group" aria-label="Show DMAs where">
+      <span class="sources-label">Show:</span>
+      <label class="check"><input type="checkbox" class="pst" value="No outreach or IBC yet" checked> No outreach or IBC yet</label>
+      <label class="check"><input type="checkbox" class="pst" value="Partly covered" checked> Partly covered</label>
+      <label class="check"><input type="checkbox" class="pst" value="Covered if all convert"> Covered if all convert</label>
+    </div>
     <p class="count" id="pending-count"></p>
     <div class="tablewrap">
       <table id="pending-table">
@@ -643,13 +649,18 @@
     });
 
   }
+  var pendingRows = [];
+  document.querySelectorAll('.pst').forEach(function (c) { c.addEventListener('change', function () { renderPending(pendingRows); }); });
   function renderPending(rows) {
+    pendingRows = rows;
+    var on = {}; document.querySelectorAll('.pst').forEach(function (c) { if (c.checked) on[c.value] = 1; });
     var cov = ibcCov(), tb = $('pending-rows'); tb.replaceChildren();
-    var list = rows.filter(function (r) { return (r.gap || 0) > 0; }).map(function (r) {
+    var all = rows.filter(function (r) { return (r.gap || 0) > 0; }).map(function (r) {
       var gap = r.gap, o = Math.min(r.positive || 0, gap), c = cov[r.dma], i = Math.min(c ? c.ibc : 0, gap - o), p = gap - o - i;
       return { dma: r.dma, baseline: r.baseline || 0, gap: gap, outreach: o, ibc: i, pending: p,
         status: p === 0 ? 'Covered if all convert' : (o + i) === 0 ? 'No outreach or IBC yet' : 'Partly covered' };
     }).sort(function (a, b) { return b.pending - a.pending || b.gap - a.gap || a.dma.localeCompare(b.dma); });
+    var list = all.filter(function (r) { return on[r.status]; });
     if (!list.length) { var tr0 = el('tr'), td0 = el('td', 'msg', 'No DMA with a gap matches these filters.'); td0.colSpan = 7; tr0.append(td0); tb.append(tr0); }
     var tot = { baseline: 0, gap: 0, outreach: 0, ibc: 0, pending: 0 };
     list.forEach(function (r) {
@@ -666,8 +677,8 @@
       ['baseline', 'gap', 'outreach', 'ibc', 'pending'].forEach(function (k) { tt.append(el('td', 'strong', fmt(tot[k]))); }); tt.append(el('td'));
       tb.append(tt);
     }
-    var open = list.filter(function (r) { return r.pending > 0; }).length;
-    $('pending-count').textContent = list.length ? open + ' of ' + list.length + ' DMAs with a gap are still short after Marketing Outreach and IBC, ' + fmt(tot.pending) + ' stores in all.' : '';
+    var open = all.filter(function (r) { return r.pending > 0; }).length, allPending = all.reduce(function (a, r) { return a + r.pending; }, 0);
+    $('pending-count').textContent = all.length ? open + ' of ' + all.length + ' DMAs with a gap are still short after Marketing Outreach and IBC, ' + fmt(allPending) + ' stores in all. Showing ' + list.length + ' of ' + all.length + '.' : '';
   }
   function renderUnmapped() {
     if (!latest) return;
