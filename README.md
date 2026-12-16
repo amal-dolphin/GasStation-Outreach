@@ -86,3 +86,10 @@ Charts use d3, loaded from cdn.jsdelivr.net, so the page needs internet access t
 - `public/favicon.png` and `public/apple-touch-icon.png` are the browser tab and phone home-screen icons.
 - The Light/Dark button at the top switches theme. The choice is remembered on that device; the first visit follows the device's setting.
 To change a logo, replace the file with one of the same name.
+
+## IBC Coverage
+- `public/ibc-stores.json` is IBC's store list (shared 12/16/2026), with each IBC DMA matched to the dashboard's DMA.
+  Sales tax numbers and regional manager phone numbers and emails are left out.
+- The IBC Coverage tab shows, per DMA, the current gap, IBC stores, how much of the gap IBC could cover
+  (the smaller of the two), and the gap left after IBC. The Dashboard tab has an "IBC coverage" filter and IBC columns.
+- To update the IBC list, replace `public/ibc-stores.json` with a new export in the same format and redeploy.

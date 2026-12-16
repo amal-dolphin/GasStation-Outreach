@@ -127,6 +127,12 @@
   .suggest-item:hover, .suggest-item[aria-selected="true"] { background: var(--bg); }
   .suggest-item mark { background: none; color: inherit; font-weight: 600; text-decoration: underline; }
   .suggest-empty { padding: 6px 10px; font-size: 12px; color: var(--muted); }
+  .sources { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; font-size: 14px; }
+  .sources-label { font-size: 12px; color: var(--muted); }
+  .check { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+  .check input { margin: 0; }
+  #ibc-count-table th:nth-child(2), #ibc-count-table td:nth-child(2) { text-align: left; }
+  #ibc-count-table tr.total td { font-weight: 600; border-top: 2px solid var(--line); }
   .note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
   .filterbar { padding: 14px 20px; }
   .filterbar .filters { margin-bottom: 6px; }
@@ -165,6 +171,7 @@
     <button class="tab" role="tab" data-tab="tab-report" aria-selected="false">Campaign Report</button>
     <button class="tab" role="tab" data-tab="tab-city" aria-selected="false">City Breakdown</button>
     <button class="tab" role="tab" data-tab="tab-leads-city" aria-selected="false">Leads by City</button>
+    <button class="tab" role="tab" data-tab="tab-ibc" aria-selected="false">IBC Coverage</button>
   </nav>
 
   <div class="panel" id="tab-dashboard" role="tabpanel">
@@ -183,6 +190,8 @@
         <option value="">All DMAs</option><option value="open">Gap remaining</option><option value="met">Target met</option></select></label>
       <label class="flabel">Positive responses<select class="filter-sel dma-ctl" data-ctl="pos" aria-label="Filter by positive responses">
         <option value="">All DMAs</option><option value="yes">With positive responses</option><option value="no">Without positive responses</option></select></label>
+      <label class="flabel">IBC coverage<select class="filter-sel dma-ctl" data-ctl="ibc" aria-label="Filter by IBC coverage">
+        <option value="">All DMAs</option><option value="full">IBC covers the full gap</option><option value="part">IBC covers part of the gap</option><option value="none">No IBC stores (gap open)</option><option value="any">Has IBC stores</option></select></label>
       <label class="flabel">Sort by<select class="filter-sel dma-ctl" data-ctl="sort" aria-label="Sort DMAs">
         <option value="gap-asc">Smallest gap first</option><option value="gap-desc">Largest gap first</option><option value="pos-desc">Most positive responses</option><option value="name">DMA name A–Z</option></select></label>
       <button class="dma-clear" type="button">Clear filters</button>
@@ -233,11 +242,17 @@
 
   <section class="card">
     <h2>Where each DMA stands against 100</h2>
-    <p class="sub2">Sorted by smallest current gap first. The number after each bar is the current gap. Hover a bar for details.</p>
+    <p class="sub2">Sorted by smallest current gap first. The number after each bar is the gap left after the sources ticked below. Hover a bar for details.</p>
     <div class="legend">
       <span><i style="background:var(--base)"></i>Store count</span>
-      <span><i style="background:var(--pos)"></i>Pipeline (positive responses, not yet counted)</span>
-      <span><i style="background:var(--gap);border:1px solid var(--line)"></i>Current gap</span>
+      <span><i style="background:var(--pos)"></i>Marketing Outreach (positive responses)</span>
+      <span><i style="background:var(--ok)"></i>IBC stores</span>
+      <span><i style="background:var(--gap);border:1px solid var(--line)"></i>Gap left</span>
+    </div>
+    <div class="sources" role="group" aria-label="Show coverage from">
+      <span class="sources-label">Show coverage from:</span>
+      <label class="check"><input type="checkbox" class="src" data-src="outreach" checked> Marketing Outreach</label>
+      <label class="check"><input type="checkbox" class="src" data-src="ibc" checked> IBC</label>
     </div>
     <div class="bars" id="bars"><div class="msg">Loading…</div></div>
   </section>
@@ -249,7 +264,7 @@
       <table>
         <thead><tr>
           <th>DMA / Market</th><th>Store count</th><th>Current gap</th><th>Pipeline (positive)</th>
-          <th>Gap if pipeline converts</th><th>% of target</th><th>Leads received</th>
+          <th>Gap if pipeline converts</th><th>IBC stores</th><th>IBC can cover</th><th>% of target</th><th>Leads received</th>
         </tr></thead>
         <tbody id="dma-rows"></tbody>
       </table>
@@ -337,6 +352,57 @@
           <tbody id="city-rows"></tbody>
         </table>
       </div>
+    </section>
+  </div>
+
+  <div class="panel" id="tab-ibc" role="tabpanel" hidden>
+    <section class="tiles">
+      <div class="card tile"><div class="label">IBC stores in the list</div><div class="value" id="ibc-k-stores">—</div><div class="sub">Every store on IBC's list</div></div>
+      <div class="card tile"><div class="label">IBC stores where there's a gap</div><div class="value" id="ibc-k-inGap">—</div><div class="sub">In DMAs still under 100</div></div>
+      <div class="card tile key"><div class="label">Gap IBC can cover</div><div class="value good" id="ibc-k-cover">—</div><div class="sub">Of a current gap of <span id="ibc-k-gap">—</span></div></div>
+      <div class="card tile"><div class="label">Gap left after IBC</div><div class="value" id="ibc-k-after">—</div><div class="sub">Still needs other sources</div></div>
+      <div class="card tile"><div class="label">Share of gap IBC covers</div><div class="value" id="ibc-k-pct">—</div><div class="sub">Assumes IBC stores aren't already counted</div></div>
+    </section>
+    <section class="card">
+      <h2>How far IBC gets each DMA</h2>
+      <p class="sub2">Each bar is a DMA's current gap to 100. The green part is what IBC's stores there could cover; the red part still needs other sources. DMAs already at 100 are left out.</p>
+      <div class="legend"><span><i style="background:var(--ok)"></i>IBC can cover</span><span><i style="background:#d9534f"></i>Gap left after IBC</span></div>
+      <div class="bars" id="ibc-bars"></div>
+    </section>
+    <section class="card">
+      <h2>IBC store count per DMA</h2>
+      <p class="sub2">How many of IBC's stores sit in each DMA, next to the back-office store count and the current gap. Sorted by most IBC stores.</p>
+      <div class="tablewrap"><table id="ibc-count-table">
+        <thead><tr><th>IBC market</th><th>Dashboard DMA</th><th>IBC stores</th><th>Share of IBC list</th><th>Store count (back office)</th><th>Current gap</th><th>IBC can cover</th></tr></thead>
+        <tbody id="ibc-count-rows"></tbody>
+      </table></div>
+    </section>
+    <section class="card">
+      <h2>IBC coverage by DMA</h2>
+      <p class="sub2">All 30 DMAs, sorted by the gap left after IBC.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>DMA / Market</th><th>Current gap</th><th>IBC stores</th><th>IBC can cover</th><th>Gap after IBC</th><th>Coverage</th></tr></thead>
+        <tbody id="ibc-rows"></tbody>
+      </table></div>
+    </section>
+    <section class="card">
+      <h2>IBC stores</h2>
+      <p class="sub2">IBC's store list. Use the filters to find stores in a DMA, city or regional manager's area.</p>
+      <input class="search" type="search" data-table="ibc" placeholder="Search store, address, city, zip…" aria-label="Search IBC stores">
+      <div class="filters">
+        <label class="flabel">DMA<select class="filter" data-table="ibc" data-col="dma" data-auto="ibc" aria-label="Filter IBC stores by DMA"></select></label>
+        <label class="flabel">State<select class="filter" data-table="ibc" data-col="state" data-auto="ibc" aria-label="Filter IBC stores by state"></select></label>
+        <label class="flabel">City<select class="filter" data-table="ibc" data-col="city" data-auto="ibc" aria-label="Filter IBC stores by city"></select></label>
+        <label class="flabel">Regional manager<select class="filter" data-table="ibc" data-col="rm" data-auto="ibc" aria-label="Filter IBC stores by regional manager"></select></label>
+        <label class="flabel">DMA gap<select class="filter" data-table="ibc" data-col="dmagap" aria-label="Filter by DMA gap"><option value="">All DMAs</option><option value="open">DMAs with a gap</option><option value="met">DMAs at 100</option></select></label>
+        <button class="clear" type="button">Clear filters</button>
+      </div>
+      <p class="count" id="ibc-count"></p>
+      <div class="tablewrap scroll"><table class="left">
+        <thead><tr><th>Store</th><th>Address</th><th>City</th><th>State</th><th>Zip</th><th>DMA</th><th>Regional manager</th><th>IBC #</th></tr></thead>
+        <tbody id="ibc-store-rows"></tbody>
+      </table></div>
+      <div class="more" id="ibc-more"></div>
     </section>
   </div>
 
@@ -482,7 +548,8 @@
     return all.filter(function (r) {
       return (!q || r.dma.toLowerCase().indexOf(q) !== -1)
         && (!status || (status === 'met' ? !(r.gap > 0) : r.gap > 0))
-        && (!pos || (pos === 'yes' ? r.positive > 0 : !(r.positive > 0)));
+        && (!pos || (pos === 'yes' ? r.positive > 0 : !(r.positive > 0)))
+        && ibcOk(r, dmaCtl('ibc'));
     }).sort(sorters[sort] || sorters['gap-asc']);
   }
   function renderDma() {
@@ -497,25 +564,32 @@
     var tip = $('tip');
     rows.forEach(function (r) {
       var total = r.target || 100;
-      var capB = Math.min(r.baseline, total), capP = Math.min(r.positive, total - capB);
+      var on = function (k) { var c = document.querySelector('.src[data-src="' + k + '"]'); return !c || c.checked; };
+      var icv = ibcCov()[r.dma], ibcN = icv ? icv.ibc : 0;
+      var capB = Math.min(r.baseline, total), capP = on('outreach') ? Math.min(r.positive, total - capB) : 0;
+      var capI = on('ibc') ? Math.min(ibcN, total - capB - capP) : 0, leftN = total - capB - capP - capI;
       var row = el('div', 'bar-row');
       var lab = el('div', 'bar-label', r.dma); lab.title = r.dma;
       var track = el('div', 'track');
       var b = el('span'); b.style.width = (capB / total * 100) + '%'; b.style.background = 'var(--base)';
       var p = el('span'); p.style.width = (capP / total * 100) + '%'; p.style.background = 'var(--pos)';
-      track.append(b, p);
+      var ib = el('span'); ib.style.width = (capI / total * 100) + '%'; ib.style.background = 'var(--ok)';
+      track.append(b, p, ib);
       track.addEventListener('mousemove', function (ev) {
         tip.replaceChildren();
         var h = el('div', null, r.dma); h.style.fontWeight = '600'; tip.append(h);
         [['Store count', fmt(r.baseline) + ' of ' + fmt(r.target)], ['Current gap', fmt(r.gap)],
-         ['Pipeline (positive)', fmt(r.positive)], ['Gap if pipeline converts', fmt(r.startgap)], ['Leads received', fmt(r.leads)]]
+         ['Pipeline (positive)', fmt(r.positive)]]
+          .concat(on('outreach') ? [['Marketing Outreach can cover', fmt(capP)]] : [])
+          .concat(on('ibc') ? [['IBC can cover', fmt(capI) + ' (' + fmt(ibcN) + ' IBC stores)']] : [])
+          .concat([['Gap left', fmt(leftN)], ['Leads received', fmt(r.leads)]])
           .forEach(function (kv) { var line = el('div'); line.append(el('span', 'k', kv[0] + ': '), document.createTextNode(kv[1])); tip.append(line); });
         tip.hidden = false;
         var x = Math.min(window.innerWidth - tip.offsetWidth - 8, ev.clientX + 14);
         tip.style.left = x + 'px'; tip.style.top = (ev.clientY - tip.offsetHeight - 10) + 'px';
       });
       track.addEventListener('mouseleave', function () { tip.hidden = true; });
-      var gl = el('div', 'bar-gap', r.gap > 0 ? fmt(r.gap) + ' to go' : 'Target met'); if (r.gap <= 0) gl.style.color = 'var(--ok)';
+      var gl = el('div', 'bar-gap', r.gap <= 0 ? 'Target met' : leftN > 0 ? fmt(leftN) + ' left' : 'Covered'); if (leftN <= 0) gl.style.color = 'var(--ok)';
       row.append(lab, track, gl);
       bars.append(row);
     });
@@ -526,6 +600,8 @@
       var tr = el('tr');
       tr.append(el('td', null, r.dma), el('td', null, fmt(r.baseline)), el('td', 'strong', fmt(r.gap)),
         el('td', r.positive ? 'good' : null, fmt(r.positive)), el('td', null, fmt(r.startgap)));
+      var icv = ibcCov()[r.dma];
+      tr.append(el('td', null, icv ? fmt(icv.ibc) : '—'), el('td', icv && icv.cover ? 'good' : null, icv ? fmt(icv.cover) : '—'));
       var c = el('td'); c.append(document.createTextNode(pctFmt(r.pct, 0)));
       var mini = el('span', 'mini'); var fi = el('i'); fi.style.width = Math.min(100, r.pct * 100) + '%'; mini.append(fi); c.append(mini);
       tr.append(c, el('td', null, fmt(r.leads)));
@@ -782,9 +858,91 @@
     else if (ev.key === 'Enter' && suggestOpen && suggestActive >= 0 && list[suggestActive]) { ev.preventDefault(); pickSuggestion(list[suggestActive]); }
     else if (ev.key === 'Escape') { suggestOpen = false; suggestActive = -1; renderSuggestions(); }
   });
+
+  // ---------- IBC coverage ----------
+  var ibcStores = [], ibcLimit = 50;
+  document.querySelectorAll('.src').forEach(function (c) { c.addEventListener('change', renderDma); });
+  fetch('ibc-stores.json').then(function (r) { return r.json(); }).then(function (rows) { ibcStores = rows || []; if (latest) { fillChoices(); renderDma(); renderIbc(); } }).catch(function () {});
+  function ibcCov() {
+    var by = {}; ibcStores.forEach(function (s) { by[s.dma] = (by[s.dma] || 0) + 1; });
+    var out = {};
+    ((latest && latest.dma) || []).forEach(function (d) {
+      var gap = d.gap || 0, ibc = by[d.dma] || 0, cover = Math.min(gap, ibc), after = gap - cover;
+      out[d.dma] = { dma: d.dma, gap: gap, ibc: ibc, cover: cover, after: after,
+        status: gap <= 0 ? 'Target met' : ibc === 0 ? 'No IBC stores' : after === 0 ? 'IBC covers the full gap' : 'IBC covers part of the gap' };
+    });
+    return out;
+  }
+  function ibcOk(r, f) {
+    if (!f) return true;
+    var c = ibcCov()[r.dma]; if (!c) return false;
+    if (f === 'full') return c.gap > 0 && c.ibc > 0 && c.after === 0;
+    if (f === 'part') return c.gap > 0 && c.ibc > 0 && c.after > 0;
+    if (f === 'none') return c.gap > 0 && c.ibc === 0;
+    return c.ibc > 0;
+  }
+  function renderIbc() {
+    if (!latest) return;
+    var cov = ibcCov(), rows = Object.keys(cov).map(function (k) { return cov[k]; });
+    var gap = 0, cover = 0, inGap = 0; rows.forEach(function (r) { gap += r.gap; cover += r.cover; if (r.gap > 0) inGap += r.ibc; });
+    $('ibc-k-stores').textContent = fmt(ibcStores.length); $('ibc-k-inGap').textContent = fmt(inGap);
+    $('ibc-k-cover').textContent = fmt(cover); $('ibc-k-gap').textContent = fmt(gap);
+    $('ibc-k-after').textContent = fmt(gap - cover); $('ibc-k-pct').textContent = gap ? Math.round(cover / gap * 100) + '%' : '0%';
+    var bars = $('ibc-bars'); bars.replaceChildren();
+    rows.filter(function (r) { return r.gap > 0; }).sort(function (a, b) { return (b.cover - a.cover) || (a.after - b.after) || a.dma.localeCompare(b.dma); }).forEach(function (r) {
+      var row = el('div', 'bar-row'); var lab = el('div', 'bar-label', r.dma); lab.title = r.dma;
+      var track = el('div', 'track');
+      var c = el('span'); c.style.width = r.cover + '%'; c.style.background = 'var(--ok)';
+      var a = el('span'); a.style.width = r.after + '%'; a.style.background = '#d9534f'; a.style.opacity = '0.75';
+      track.append(c, a);
+      track.addEventListener('mousemove', function (ev) { showTip(ev, [r.dma, ['Current gap', fmt(r.gap)], ['IBC stores', fmt(r.ibc)], ['IBC can cover', fmt(r.cover)], ['Gap after IBC', fmt(r.after)]]); });
+      track.addEventListener('mouseleave', hideTip);
+      var gl = el('div', 'bar-gap', r.after ? fmt(r.after) + ' left' : 'Fully covered'); if (!r.after) gl.style.color = 'var(--ok)';
+      row.append(lab, track, gl); bars.append(row);
+    });
+    var tb = $('ibc-rows'); tb.replaceChildren();
+    rows.sort(function (a, b) { return (b.after - a.after) || (b.gap - a.gap) || a.dma.localeCompare(b.dma); }).forEach(function (r) {
+      var tr = el('tr');
+      var st = el('td', r.status === 'No IBC stores' ? 'bad' : (r.status === 'IBC covers part of the gap' ? 'warn' : 'good'), r.status);
+      tr.append(el('td', null, r.dma), el('td', null, fmt(r.gap)), el('td', null, fmt(r.ibc)), el('td', r.cover ? 'good' : null, fmt(r.cover)), el('td', 'strong', fmt(r.after)), st);
+      tb.append(tr);
+    });
+    var by = {}, names = {}, dm = {};
+    ((latest && latest.dma) || []).forEach(function (d) { dm[d.dma] = d; });
+    ibcStores.forEach(function (s) { var k = s.dma || 'Not mapped'; by[k] = (by[k] || 0) + 1; (names[k] = names[k] || {})[s.ibc_dma || k] = 1; });
+    var ct = $('ibc-count-rows'); ct.replaceChildren();
+    var tI = 0, tB = 0, tG = 0, tC = 0, keys = Object.keys(by).sort(function (x, y) { return by[y] - by[x] || x.localeCompare(y); });
+    keys.forEach(function (k) {
+      var d = dm[k], n = by[k], g = d ? (d.gap || 0) : null, cv = g == null ? null : Math.min(g, n);
+      tI += n; tB += d ? (d.baseline || 0) : 0; tG += g || 0; tC += cv || 0;
+      var tr = el('tr');
+      tr.append(el('td', null, Object.keys(names[k]).join(', ')), el('td', null, k), el('td', 'strong', fmt(n)),
+        el('td', null, (ibcStores.length ? (n / ibcStores.length * 100).toFixed(1) : '0') + '%'),
+        el('td', null, d ? fmt(d.baseline || 0) : '—'), el('td', null, g == null ? '—' : g > 0 ? fmt(g) : 'Target met'),
+        el('td', cv ? 'good' : null, cv == null ? '—' : fmt(cv)));
+      ct.append(tr);
+    });
+    if (keys.length) { var tt = el('tr', 'total'); tt.append(el('td', 'strong', 'Total (' + keys.length + ' DMAs)'), el('td'), el('td', 'strong', fmt(tI)), el('td', null, '100%'), el('td', null, fmt(tB)), el('td', null, fmt(tG)), el('td', 'good', fmt(tC))); ct.append(tt); }
+    renderIbcStores();
+  }
+  function renderIbcStores() {
+    var cov = ibcCov(), q = searchOf('ibc'), fs = filtersOf('ibc');
+    var list = ibcStores.map(function (s) { var c = cov[s.dma]; return Object.assign({ dmagap: c && c.gap > 0 ? 'open' : 'met' }, s); })
+      .filter(function (s) { return hit(s, q, ['store', 'address', 'city', 'zip', 'state', 'dma', 'rm', 'ibc_id']) && passes(s, fs); })
+      .sort(function (a, b) { return a.dma.localeCompare(b.dma) || a.city.localeCompare(b.city) || a.store.localeCompare(b.store); });
+    $('ibc-count').textContent = list.length === ibcStores.length ? fmt(list.length) + ' stores' : fmt(list.length) + ' of ' + fmt(ibcStores.length) + ' stores';
+    fillRows($('ibc-store-rows'), list.slice(0, ibcLimit), ['store', 'address', 'city', 'state', 'zip', 'dma', 'rm', 'ibc_id'], 'No IBC stores match these filters.');
+    var more = $('ibc-more'); more.replaceChildren();
+    if (list.length > 50) {
+      var shown = Math.min(ibcLimit, list.length);
+      var btn = el('button', null, shown < list.length ? 'Show 50 more' : 'Show fewer'); btn.type = 'button';
+      btn.addEventListener('click', function () { ibcLimit = shown < list.length ? ibcLimit + 50 : 50; renderIbcStores(); });
+      more.append(el('span', null, 'Showing ' + fmt(shown) + ' of ' + fmt(list.length) + ' stores'), btn);
+    }
+  }
   function renderInsights() {
     if (!latest) return;
-    renderTrend(); renderMix(); renderGapSelect(); renderGap(); renderBacklog();
+    renderTrend(); renderMix(); renderGapSelect(); renderGap(); renderBacklog(); renderIbc();
   }
   $('gap-dma').addEventListener('change', function () { gapDma = this.value; renderGap(); });
   var resizeTimer;
@@ -804,7 +962,7 @@
   }
   function fillChoices() {
     document.querySelectorAll('.filter[data-auto]').forEach(function (sel) {
-      var src = sel.getAttribute('data-auto') === 'city' ? (latest.cityBreakdown || []) : (latest.leads || []);
+      var auto = sel.getAttribute('data-auto'), src = auto === 'city' ? (latest.cityBreakdown || []) : auto === 'ibc' ? ibcStores : (latest.leads || []);
       var col = sel.getAttribute('data-col'), keep = sel.value, seen = {}, vals = [];
       src.forEach(function (r) { var v = String(r[col] || ''); if (!seen[v]) { seen[v] = 1; vals.push(v); } });
       vals.sort(function (a, b) { return a.localeCompare(b); });
@@ -825,6 +983,7 @@
   }
   function renderTables() {
     if (!latest) return;
+    ibcLimit = 50; renderIbcStores();
     var leads = latest.leads || [];
     var q1 = searchOf('leads'), f1 = filtersOf('leads');
     var list1 = leads.filter(function (r) { return hit(r, q1, LEAD_KEYS) && passes(r, f1); });
