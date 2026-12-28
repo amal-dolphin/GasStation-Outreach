@@ -276,6 +276,12 @@
       <label class="check"><input type="checkbox" class="src" data-src="ibc" checked> IBC</label>
       <label class="check"><input type="checkbox" class="src" data-src="rv" checked> Retail Visions</label>
     </div>
+    <div class="sources" role="group" aria-label="Retail Visions store types">
+      <span class="sources-label">Retail Visions store types:</span>
+      <label class="check"><input type="checkbox" class="rvt" value="grocery" checked> Retail | Grocery Store</label>
+      <label class="check"><input type="checkbox" class="rvt" value="conv" checked> Retail | Convenience Store</label>
+      <label class="check"><input type="checkbox" class="rvt" value="gas" checked> Retail | Gas Station</label>
+    </div>
     <div class="bars" id="bars"><div class="msg">Loading…</div></div>
   </section>
 
@@ -396,6 +402,15 @@
   </div>
 
   <div class="panel" id="tab-rv" role="tabpanel" hidden>
+    <div class="card" role="group" aria-label="Retail Visions store types" style="padding:14px 18px">
+      <div class="sources" style="margin:0">
+      <span class="sources-label">Retail Visions store types:</span>
+      <label class="check"><input type="checkbox" class="rvt" value="grocery" checked> Retail | Grocery Store</label>
+      <label class="check"><input type="checkbox" class="rvt" value="conv" checked> Retail | Convenience Store</label>
+      <label class="check"><input type="checkbox" class="rvt" value="gas" checked> Retail | Gas Station</label>
+      </div>
+      <p class="count" style="margin:8px 0 0">Untick a type to see the numbers without it. This also changes the Retail Visions numbers on the Dashboard tab.</p>
+    </div>
     <section class="tiles">
       <div class="card tile"><div class="label">Retail Visions locations</div><div class="value" id="rv-k-locations">—</div><div class="sub"><span id="rv-k-screens">—</span> screens · grocery, convenience and gas only</div></div>
       <div class="card tile"><div class="label">Locations in the 30 DMAs</div><div class="value" id="rv-k-in30">—</div><div class="sub">The rest are in other markets</div></div>
@@ -1063,10 +1078,17 @@
   // ---------- Retail Visions ----------
   var rvStores = [], rvLimit = 50;
   fetch('rv-stores.json').then(function (r) { return r.json(); }).then(function (rows) { rvStores = rows || []; if (latest) { fillChoices(); renderDma(); renderRv(); } }).catch(function () {});
-  function rvCount() { var by = {}; rvStores.forEach(function (s) { if (!s.also_ibc) by[s.dma] = (by[s.dma] || 0) + 1; }); return by; }
+  function rvTypeOf(c) { return /gas/i.test(c) ? 'gas' : /conven/i.test(c) ? 'conv' : 'grocery'; }
+  function rvTypes() { var on = {}; document.querySelectorAll('#tab-rv .rvt').forEach(function (c) { if (c.checked) on[c.value] = 1; }); return on; }
+  function rvShown() { var on = rvTypes(); return rvStores.filter(function (s) { return on[rvTypeOf(s.category)]; }); }
+  document.querySelectorAll('.rvt').forEach(function (c) { c.addEventListener('change', function () {
+    document.querySelectorAll('.rvt[value="' + c.value + '"]').forEach(function (o) { o.checked = c.checked; });
+    if (latest) { renderDma(); renderRv(); }
+  }); });
+  function rvCount() { var by = {}; rvShown().forEach(function (s) { if (!s.also_ibc) by[s.dma] = (by[s.dma] || 0) + 1; }); return by; }
   function rvCov() {
     var n = rvCount(), scr = {}, dup = {}, ib = ibcCov();
-    rvStores.forEach(function (s) { if (s.also_ibc) dup[s.dma] = (dup[s.dma] || 0) + 1; else scr[s.dma] = (scr[s.dma] || 0) + (Number(s.screens) || 0); });
+    rvShown().forEach(function (s) { if (s.also_ibc) dup[s.dma] = (dup[s.dma] || 0) + 1; else scr[s.dma] = (scr[s.dma] || 0) + (Number(s.screens) || 0); });
     return ((latest && latest.dma) || []).map(function (d) {
       var gap = Math.max(0, d.gap || 0), o = Math.min(d.positive || 0, gap), c = ib[d.dma], i = Math.min(c ? c.ibc : 0, gap - o), open = gap - o - i;
       var rv = n[d.dma] || 0, cover = Math.min(rv, open), after = open - cover;
@@ -1078,8 +1100,9 @@
     if (!latest) return;
     var rows = rvCov(), sum = function (k) { return rows.reduce(function (a, r) { return a + r[k]; }, 0); };
     var open = sum('open'), cover = sum('cover');
-    $('rv-k-locations').textContent = fmt(rvStores.length);
-    $('rv-k-screens').textContent = fmt(rvStores.reduce(function (a, s) { return a + (Number(s.screens) || 0); }, 0));
+    var shownRv = rvShown();
+    $('rv-k-locations').textContent = fmt(shownRv.length);
+    $('rv-k-screens').textContent = fmt(shownRv.reduce(function (a, s) { return a + (Number(s.screens) || 0); }, 0));
     $('rv-k-in30').textContent = fmt(sum('rv') + sum('dup'));
     $('rv-k-open').textContent = fmt(open); $('rv-k-cover').textContent = fmt(cover);
     $('rv-k-pct').textContent = open ? Math.round(cover / open * 100) + '%' : '0%'; $('rv-k-after').textContent = fmt(open - cover);
@@ -1108,9 +1131,9 @@
   }
   function renderRvStores() {
     var q = searchOf('rv'), fs = filtersOf('rv');
-    var list = rvStores.filter(function (s) { return hit(s, q, ['venue', 'retailer', 'address', 'city', 'zip', 'state', 'dma', 'rv_dma', 'category', 'rv_category']) && passes(s, fs); })
+    var list = rvShown().filter(function (s) { return hit(s, q, ['venue', 'retailer', 'address', 'city', 'zip', 'state', 'dma', 'rv_dma', 'category', 'rv_category']) && passes(s, fs); })
       .sort(function (a, b) { return String(a.dma).localeCompare(String(b.dma)) || String(a.city).localeCompare(String(b.city)) || String(a.venue).localeCompare(String(b.venue)); });
-    $('rv-count').textContent = list.length === rvStores.length ? fmt(list.length) + ' locations' : fmt(list.length) + ' of ' + fmt(rvStores.length) + ' locations';
+    $('rv-count').textContent = list.length === rvShown().length ? fmt(list.length) + ' locations' : fmt(list.length) + ' of ' + fmt(rvShown().length) + ' locations';
     fillRows($('rv-store-rows'), list.slice(0, rvLimit).map(function (s) { return Object.assign({}, s, { screens: String(s.screens) }); }),
       ['venue', 'category', 'address', 'city', 'state', 'zip', 'dma', 'screens', 'also_ibc'], 'No locations match these filters.');
     var more = $('rv-more'); more.replaceChildren();
