@@ -279,8 +279,7 @@
     <div class="sources" role="group" aria-label="Retail Visions store types">
       <span class="sources-label">Retail Visions store types:</span>
       <label class="check"><input type="checkbox" class="rvt" value="grocery" checked> Retail | Grocery Store</label>
-      <label class="check"><input type="checkbox" class="rvt" value="conv" checked> Retail | Convenience Store</label>
-      <label class="check"><input type="checkbox" class="rvt" value="gas" checked> Retail | Gas Station</label>
+      <label class="check"><input type="checkbox" class="rvt" value="cgas" checked> Retail | Convenience Store | Gas Station</label>
     </div>
     <div class="bars" id="bars"><div class="msg">Loading…</div></div>
   </section>
@@ -406,8 +405,7 @@
       <div class="sources" style="margin:0">
       <span class="sources-label">Retail Visions store types:</span>
       <label class="check"><input type="checkbox" class="rvt" value="grocery" checked> Retail | Grocery Store</label>
-      <label class="check"><input type="checkbox" class="rvt" value="conv" checked> Retail | Convenience Store</label>
-      <label class="check"><input type="checkbox" class="rvt" value="gas" checked> Retail | Gas Station</label>
+      <label class="check"><input type="checkbox" class="rvt" value="cgas" checked> Retail | Convenience Store | Gas Station</label>
       </div>
       <p class="count" style="margin:8px 0 0">Untick a type to see the numbers without it. This also changes the Retail Visions numbers on the Dashboard tab.</p>
     </div>
@@ -1078,7 +1076,7 @@
   // ---------- Retail Visions ----------
   var rvStores = [], rvLimit = 50;
   fetch('rv-stores.json').then(function (r) { return r.json(); }).then(function (rows) { rvStores = rows || []; if (latest) { fillChoices(); renderDma(); renderRv(); } }).catch(function () {});
-  function rvTypeOf(c) { return /gas/i.test(c) ? 'gas' : /conven/i.test(c) ? 'conv' : 'grocery'; }
+  function rvTypeOf(c) { return /grocer/i.test(c) ? 'grocery' : 'cgas'; }
   function rvTypes() { var on = {}; document.querySelectorAll('#tab-rv .rvt').forEach(function (c) { if (c.checked) on[c.value] = 1; }); return on; }
   function rvShown() { var on = rvTypes(); return rvStores.filter(function (s) { return on[rvTypeOf(s.category)]; }); }
   document.querySelectorAll('.rvt').forEach(function (c) { c.addEventListener('change', function () {
