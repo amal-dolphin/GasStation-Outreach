@@ -397,7 +397,7 @@
 
   <div class="panel" id="tab-rv" role="tabpanel" hidden>
     <section class="tiles">
-      <div class="card tile"><div class="label">Retail Visions locations</div><div class="value" id="rv-k-locations">—</div><div class="sub"><span id="rv-k-screens">—</span> screens in all</div></div>
+      <div class="card tile"><div class="label">Retail Visions locations</div><div class="value" id="rv-k-locations">—</div><div class="sub"><span id="rv-k-screens">—</span> screens · grocery, convenience and gas only</div></div>
       <div class="card tile"><div class="label">Locations in the 30 DMAs</div><div class="value" id="rv-k-in30">—</div><div class="sub">The rest are in other markets</div></div>
       <div class="card tile"><div class="label">Gap open after outreach and IBC</div><div class="value" id="rv-k-open">—</div><div class="sub">Across the 30 DMAs</div></div>
       <div class="card tile key"><div class="label">Retail Visions can cover</div><div class="value good" id="rv-k-cover">—</div><div class="sub"><span id="rv-k-pct">—</span> of what's still open</div></div>
@@ -419,18 +419,18 @@
     </section>
     <section class="card">
       <h2>Retail Visions locations</h2>
-      <p class="sub2">From Retail Visions' screen list of 12/21/2026, one row per location (several screens can share a location). Their DMA names are matched to the dashboard's.</p>
+      <p class="sub2">From Retail Visions' screen list of 12/21/2026, only grocery, convenience store and gas station locations, one row per location (several screens can share a location). Their DMA names are matched to the dashboard's.</p>
       <input class="search" type="search" data-table="rv" placeholder="Search venue, retailer, address, city, zip…" aria-label="Search Retail Visions locations">
       <div class="filters">
         <label class="flabel">DMA<select class="filter" data-table="rv" data-col="dma" data-auto="rv" aria-label="Filter by DMA"></select></label>
         <label class="flabel">State<select class="filter" data-table="rv" data-col="state" data-auto="rv" aria-label="Filter by state"></select></label>
-        <label class="flabel">Venue type<select class="filter" data-table="rv" data-col="category" data-auto="rv" aria-label="Filter by venue type"></select></label>
+        <label class="flabel">Store type<select class="filter" data-table="rv" data-col="category" data-auto="rv" aria-label="Filter by store type"></select></label>
         <label class="flabel">Network<select class="filter" data-table="rv" data-col="network" data-auto="rv" aria-label="Filter by network"></select></label>
         <button class="clear" type="button">Clear filters</button>
       </div>
       <p class="count" id="rv-count"></p>
       <div class="tablewrap scroll"><table class="left">
-        <thead><tr><th>Venue</th><th>Venue type</th><th>Address</th><th>City</th><th>State</th><th>Zip</th><th>DMA</th><th>Screens</th><th>Also on IBC list</th></tr></thead>
+        <thead><tr><th>Venue</th><th>Store type</th><th>Address</th><th>City</th><th>State</th><th>Zip</th><th>DMA</th><th>Screens</th><th>Also on IBC list</th></tr></thead>
         <tbody id="rv-store-rows"></tbody>
       </table></div>
       <div class="more" id="rv-more"></div>
@@ -1108,7 +1108,7 @@
   }
   function renderRvStores() {
     var q = searchOf('rv'), fs = filtersOf('rv');
-    var list = rvStores.filter(function (s) { return hit(s, q, ['venue', 'retailer', 'address', 'city', 'zip', 'state', 'dma', 'rv_dma', 'category']) && passes(s, fs); })
+    var list = rvStores.filter(function (s) { return hit(s, q, ['venue', 'retailer', 'address', 'city', 'zip', 'state', 'dma', 'rv_dma', 'category', 'rv_category']) && passes(s, fs); })
       .sort(function (a, b) { return String(a.dma).localeCompare(String(b.dma)) || String(a.city).localeCompare(String(b.city)) || String(a.venue).localeCompare(String(b.venue)); });
     $('rv-count').textContent = list.length === rvStores.length ? fmt(list.length) + ' locations' : fmt(list.length) + ' of ' + fmt(rvStores.length) + ' locations';
     fillRows($('rv-store-rows'), list.slice(0, rvLimit).map(function (s) { return Object.assign({}, s, { screens: String(s.screens) }); }),
