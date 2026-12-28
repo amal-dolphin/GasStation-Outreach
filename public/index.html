@@ -17,10 +17,10 @@
 <style>
   :root {
     --bg: #f7f7f5; --panel: #ffffff; --fg: #1f2328; --muted: #6b7280; --line: #e5e7eb;
-    --base: #9aa5b1; --pos: #2f6fde; --gap: #e9ecef; --ok: #1a7f4b; --radius: 10px;
+    --base: #9aa5b1; --pos: #2f6fde; --gap: #e9ecef; --ok: #1a7f4b; --rv: #b35fd1; --radius: 10px;
   }
   :root[data-theme="dark"] { --bg: #16181c; --panel: #1f2227; --fg: #e8eaed; --muted: #9aa0a6; --line: #33373d;
-            --base: #6b7785; --pos: #5b93ff; --gap: #2b3036; --ok: #4cc38a; color-scheme: dark; }
+            --base: #6b7785; --pos: #5b93ff; --gap: #2b3036; --ok: #4cc38a; --rv: #c98be0; color-scheme: dark; }
   :root[data-theme="light"] { color-scheme: light; }
   .brandbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .logo { height: 48px; width: auto; display: block; }
@@ -180,6 +180,7 @@
     <button class="tab" role="tab" data-tab="tab-city" aria-selected="false">City Breakdown</button>
     <button class="tab" role="tab" data-tab="tab-leads-city" aria-selected="false">Leads by City</button>
     <button class="tab" role="tab" data-tab="tab-ibc" aria-selected="false">IBC Coverage</button>
+    <button class="tab" role="tab" data-tab="tab-rv" aria-selected="false">Retail Visions</button>
   </nav>
 
   <div class="panel" id="tab-dashboard" role="tabpanel">
@@ -266,29 +267,31 @@
       <span><i style="background:var(--base)"></i>Store count</span>
       <span><i style="background:var(--pos)"></i>Marketing Outreach (positive responses)</span>
       <span><i style="background:var(--ok)"></i>IBC stores</span>
+      <span><i style="background:var(--rv)"></i>Retail Visions locations</span>
       <span><i style="background:var(--gap);border:1px solid var(--line)"></i>Gap left</span>
     </div>
     <div class="sources" role="group" aria-label="Show coverage from">
       <span class="sources-label">Show coverage from:</span>
       <label class="check"><input type="checkbox" class="src" data-src="outreach" checked> Marketing Outreach</label>
       <label class="check"><input type="checkbox" class="src" data-src="ibc" checked> IBC</label>
+      <label class="check"><input type="checkbox" class="src" data-src="rv" checked> Retail Visions</label>
     </div>
     <div class="bars" id="bars"><div class="msg">Loading…</div></div>
   </section>
 
   <section class="card">
     <h2>Where the count is still pending</h2>
-    <p class="sub2">DMAs still short of 100 after counting every positive response (Marketing Outreach) and every IBC store, largest shortfall first. Follows the filters above.</p>
+    <p class="sub2">DMAs still short of 100 after counting every positive response (Marketing Outreach), then IBC stores, then Retail Visions locations, largest shortfall first. Follows the filters above.</p>
     <div class="sources" role="group" aria-label="Show DMAs where">
       <span class="sources-label">Show:</span>
-      <label class="check"><input type="checkbox" class="pst" value="No outreach or IBC yet" checked> No outreach or IBC yet</label>
+      <label class="check"><input type="checkbox" class="pst" value="Nothing covering it yet" checked> Nothing covering it yet</label>
       <label class="check"><input type="checkbox" class="pst" value="Partly covered" checked> Partly covered</label>
       <label class="check"><input type="checkbox" class="pst" value="Covered if all convert"> Covered if all convert</label>
     </div>
     <p class="count" id="pending-count"></p>
     <div class="tablewrap">
       <table id="pending-table">
-        <thead><tr><th>DMA / Market</th><th>Store count</th><th>Current gap</th><th>Marketing Outreach</th><th>IBC can cover</th><th>Still pending</th><th>What's needed</th></tr></thead>
+        <thead><tr><th>DMA / Market</th><th>Store count</th><th>Current gap</th><th>Marketing Outreach</th><th>IBC can cover</th><th>Retail Visions can cover</th><th>Still pending</th><th>What's needed</th></tr></thead>
         <tbody id="pending-rows"></tbody>
       </table>
     </div>
@@ -389,6 +392,48 @@
           <tbody id="city-rows"></tbody>
         </table>
       </div>
+    </section>
+  </div>
+
+  <div class="panel" id="tab-rv" role="tabpanel" hidden>
+    <section class="tiles">
+      <div class="card tile"><div class="label">Retail Visions locations</div><div class="value" id="rv-k-locations">—</div><div class="sub"><span id="rv-k-screens">—</span> screens in all</div></div>
+      <div class="card tile"><div class="label">Locations in the 30 DMAs</div><div class="value" id="rv-k-in30">—</div><div class="sub">The rest are in other markets</div></div>
+      <div class="card tile"><div class="label">Gap open after outreach and IBC</div><div class="value" id="rv-k-open">—</div><div class="sub">Across the 30 DMAs</div></div>
+      <div class="card tile key"><div class="label">Retail Visions can cover</div><div class="value good" id="rv-k-cover">—</div><div class="sub"><span id="rv-k-pct">—</span> of what's still open</div></div>
+      <div class="card tile"><div class="label">Gap left after all three</div><div class="value" id="rv-k-after">—</div><div class="sub">Still needs other sources</div></div>
+    </section>
+    <section class="card">
+      <h2>How far Retail Visions gets each DMA</h2>
+      <p class="sub2">Each bar is a DMA's current gap to 100: what Marketing Outreach and IBC already cover, what Retail Visions could cover of the rest, and what's left. DMAs already at 100 are left out.</p>
+      <div class="legend"><span><i style="background:var(--base)"></i>Outreach and IBC</span><span><i style="background:var(--rv)"></i>Retail Visions can cover</span><span><i style="background:#d9534f"></i>Gap left</span></div>
+      <div class="bars" id="rv-bars"></div>
+    </section>
+    <section class="card">
+      <h2>Retail Visions coverage by DMA</h2>
+      <p class="sub2">All 30 DMAs, largest gap left first. Locations that share an address with an IBC store are left out of the count so nothing is counted twice.</p>
+      <div class="tablewrap"><table id="rv-table">
+        <thead><tr><th>DMA / Market</th><th>Retail Visions locations</th><th>Screens</th><th>Current gap</th><th>Open after outreach and IBC</th><th>Retail Visions can cover</th><th>Gap left</th><th>Coverage</th></tr></thead>
+        <tbody id="rv-rows"></tbody>
+      </table></div>
+    </section>
+    <section class="card">
+      <h2>Retail Visions locations</h2>
+      <p class="sub2">From Retail Visions' screen list of 12/21/2026, one row per location (several screens can share a location). Their DMA names are matched to the dashboard's.</p>
+      <input class="search" type="search" data-table="rv" placeholder="Search venue, retailer, address, city, zip…" aria-label="Search Retail Visions locations">
+      <div class="filters">
+        <label class="flabel">DMA<select class="filter" data-table="rv" data-col="dma" data-auto="rv" aria-label="Filter by DMA"></select></label>
+        <label class="flabel">State<select class="filter" data-table="rv" data-col="state" data-auto="rv" aria-label="Filter by state"></select></label>
+        <label class="flabel">Venue type<select class="filter" data-table="rv" data-col="category" data-auto="rv" aria-label="Filter by venue type"></select></label>
+        <label class="flabel">Network<select class="filter" data-table="rv" data-col="network" data-auto="rv" aria-label="Filter by network"></select></label>
+        <button class="clear" type="button">Clear filters</button>
+      </div>
+      <p class="count" id="rv-count"></p>
+      <div class="tablewrap scroll"><table class="left">
+        <thead><tr><th>Venue</th><th>Venue type</th><th>Address</th><th>City</th><th>State</th><th>Zip</th><th>DMA</th><th>Screens</th><th>Also on IBC list</th></tr></thead>
+        <tbody id="rv-store-rows"></tbody>
+      </table></div>
+      <div class="more" id="rv-more"></div>
     </section>
   </div>
 
@@ -607,14 +652,16 @@
       var on = function (k) { var c = document.querySelector('.src[data-src="' + k + '"]'); return !c || c.checked; };
       var icv = ibcCov()[r.dma], ibcN = icv ? icv.ibc : 0;
       var capB = Math.min(r.baseline, total), capP = on('outreach') ? Math.min(r.positive, total - capB) : 0;
-      var capI = on('ibc') ? Math.min(ibcN, total - capB - capP) : 0, leftN = total - capB - capP - capI;
+      var capI = on('ibc') ? Math.min(ibcN, total - capB - capP) : 0;
+      var rvN = rvCount()[r.dma] || 0, capR = on('rv') ? Math.min(rvN, total - capB - capP - capI) : 0, leftN = total - capB - capP - capI - capR;
       var row = el('div', 'bar-row');
       var lab = el('div', 'bar-label', r.dma); lab.title = r.dma;
       var track = el('div', 'track');
       var b = el('span'); b.style.width = (capB / total * 100) + '%'; b.style.background = 'var(--base)';
       var p = el('span'); p.style.width = (capP / total * 100) + '%'; p.style.background = 'var(--pos)';
       var ib = el('span'); ib.style.width = (capI / total * 100) + '%'; ib.style.background = 'var(--ok)';
-      track.append(b, p, ib);
+      var rv = el('span'); rv.style.width = (capR / total * 100) + '%'; rv.style.background = 'var(--rv)';
+      track.append(b, p, ib, rv);
       track.addEventListener('mousemove', function (ev) {
         tip.replaceChildren();
         var h = el('div', null, r.dma); h.style.fontWeight = '600'; tip.append(h);
@@ -622,6 +669,7 @@
          ['Pipeline (positive)', fmt(r.positive)]]
           .concat(on('outreach') ? [['Marketing Outreach can cover', fmt(capP)]] : [])
           .concat(on('ibc') ? [['IBC can cover', fmt(capI) + ' (' + fmt(ibcN) + ' IBC stores)']] : [])
+          .concat(on('rv') ? [['Retail Visions can cover', fmt(capR) + ' (' + fmt(rvN) + ' locations)']] : [])
           .concat([['Gap left', fmt(leftN)], ['Leads received', fmt(r.leads)]])
           .forEach(function (kv) { var line = el('div'); line.append(el('span', 'k', kv[0] + ': '), document.createTextNode(kv[1])); tip.append(line); });
         tip.hidden = false;
@@ -654,31 +702,32 @@
   function renderPending(rows) {
     pendingRows = rows;
     var on = {}; document.querySelectorAll('.pst').forEach(function (c) { if (c.checked) on[c.value] = 1; });
-    var cov = ibcCov(), tb = $('pending-rows'); tb.replaceChildren();
+    var cov = ibcCov(), rvc = rvCount(), tb = $('pending-rows'); tb.replaceChildren();
     var all = rows.filter(function (r) { return (r.gap || 0) > 0; }).map(function (r) {
-      var gap = r.gap, o = Math.min(r.positive || 0, gap), c = cov[r.dma], i = Math.min(c ? c.ibc : 0, gap - o), p = gap - o - i;
-      return { dma: r.dma, baseline: r.baseline || 0, gap: gap, outreach: o, ibc: i, pending: p,
-        status: p === 0 ? 'Covered if all convert' : (o + i) === 0 ? 'No outreach or IBC yet' : 'Partly covered' };
+      var gap = r.gap, o = Math.min(r.positive || 0, gap), c = cov[r.dma], i = Math.min(c ? c.ibc : 0, gap - o);
+      var v = Math.min(rvc[r.dma] || 0, gap - o - i), p = gap - o - i - v;
+      return { dma: r.dma, baseline: r.baseline || 0, gap: gap, outreach: o, ibc: i, rv: v, pending: p,
+        status: p === 0 ? 'Covered if all convert' : (o + i + v) === 0 ? 'Nothing covering it yet' : 'Partly covered' };
     }).sort(function (a, b) { return b.pending - a.pending || b.gap - a.gap || a.dma.localeCompare(b.dma); });
     var list = all.filter(function (r) { return on[r.status]; });
-    if (!list.length) { var tr0 = el('tr'), td0 = el('td', 'msg', 'No DMA with a gap matches these filters.'); td0.colSpan = 7; tr0.append(td0); tb.append(tr0); }
-    var tot = { baseline: 0, gap: 0, outreach: 0, ibc: 0, pending: 0 };
+    if (!list.length) { var tr0 = el('tr'), td0 = el('td', 'msg', 'No DMA with a gap matches these filters.'); td0.colSpan = 8; tr0.append(td0); tb.append(tr0); }
+    var tot = { baseline: 0, gap: 0, outreach: 0, ibc: 0, rv: 0, pending: 0 };
     list.forEach(function (r) {
       Object.keys(tot).forEach(function (k) { tot[k] += r[k]; });
       var tr = el('tr');
       tr.append(el('td', null, r.dma), el('td', null, fmt(r.baseline)), el('td', null, fmt(r.gap)),
-        el('td', r.outreach ? 'good' : null, fmt(r.outreach)), el('td', r.ibc ? 'good' : null, fmt(r.ibc)),
+        el('td', r.outreach ? 'good' : null, fmt(r.outreach)), el('td', r.ibc ? 'good' : null, fmt(r.ibc)), el('td', r.rv ? 'good' : null, fmt(r.rv)),
         el('td', 'strong ' + (r.pending >= 50 ? 'bad' : r.pending > 0 ? 'warn' : 'good'), fmt(r.pending)),
-        el('td', r.pending === 0 ? 'good' : r.status === 'No outreach or IBC yet' ? 'bad' : 'warn', r.status));
+        el('td', r.pending === 0 ? 'good' : r.status === 'Nothing covering it yet' ? 'bad' : 'warn', r.status));
       tb.append(tr);
     });
     if (list.length) {
       var tt = el('tr', 'total'); tt.append(el('td', 'strong', 'Total (' + list.length + ' DMAs)'));
-      ['baseline', 'gap', 'outreach', 'ibc', 'pending'].forEach(function (k) { tt.append(el('td', 'strong', fmt(tot[k]))); }); tt.append(el('td'));
+      ['baseline', 'gap', 'outreach', 'ibc', 'rv', 'pending'].forEach(function (k) { tt.append(el('td', 'strong', fmt(tot[k]))); }); tt.append(el('td'));
       tb.append(tt);
     }
     var open = all.filter(function (r) { return r.pending > 0; }).length, allPending = all.reduce(function (a, r) { return a + r.pending; }, 0);
-    $('pending-count').textContent = all.length ? open + ' of ' + all.length + ' DMAs with a gap are still short after Marketing Outreach and IBC, ' + fmt(allPending) + ' stores in all. Showing ' + list.length + ' of ' + all.length + '.' : '';
+    $('pending-count').textContent = all.length ? open + ' of ' + all.length + ' DMAs with a gap are still short after Marketing Outreach, IBC and Retail Visions, ' + fmt(allPending) + ' stores in all. Showing ' + list.length + ' of ' + all.length + '.' : '';
   }
   function renderUnmapped() {
     if (!latest) return;
@@ -1011,9 +1060,70 @@
       more.append(el('span', null, 'Showing ' + fmt(shown) + ' of ' + fmt(list.length) + ' stores'), btn);
     }
   }
+  // ---------- Retail Visions ----------
+  var rvStores = [], rvLimit = 50;
+  fetch('rv-stores.json').then(function (r) { return r.json(); }).then(function (rows) { rvStores = rows || []; if (latest) { fillChoices(); renderDma(); renderRv(); } }).catch(function () {});
+  function rvCount() { var by = {}; rvStores.forEach(function (s) { if (!s.also_ibc) by[s.dma] = (by[s.dma] || 0) + 1; }); return by; }
+  function rvCov() {
+    var n = rvCount(), scr = {}, dup = {}, ib = ibcCov();
+    rvStores.forEach(function (s) { if (s.also_ibc) dup[s.dma] = (dup[s.dma] || 0) + 1; else scr[s.dma] = (scr[s.dma] || 0) + (Number(s.screens) || 0); });
+    return ((latest && latest.dma) || []).map(function (d) {
+      var gap = Math.max(0, d.gap || 0), o = Math.min(d.positive || 0, gap), c = ib[d.dma], i = Math.min(c ? c.ibc : 0, gap - o), open = gap - o - i;
+      var rv = n[d.dma] || 0, cover = Math.min(rv, open), after = open - cover;
+      return { dma: d.dma, gap: gap, rv: rv, screens: scr[d.dma] || 0, dup: dup[d.dma] || 0, open: open, cover: cover, after: after,
+        status: gap <= 0 ? 'Target met' : open === 0 ? 'Already covered by outreach and IBC' : rv === 0 ? 'No Retail Visions locations' : after === 0 ? 'Retail Visions covers the rest' : 'Retail Visions covers part of the rest' };
+    });
+  }
+  function renderRv() {
+    if (!latest) return;
+    var rows = rvCov(), sum = function (k) { return rows.reduce(function (a, r) { return a + r[k]; }, 0); };
+    var open = sum('open'), cover = sum('cover');
+    $('rv-k-locations').textContent = fmt(rvStores.length);
+    $('rv-k-screens').textContent = fmt(rvStores.reduce(function (a, s) { return a + (Number(s.screens) || 0); }, 0));
+    $('rv-k-in30').textContent = fmt(sum('rv') + sum('dup'));
+    $('rv-k-open').textContent = fmt(open); $('rv-k-cover').textContent = fmt(cover);
+    $('rv-k-pct').textContent = open ? Math.round(cover / open * 100) + '%' : '0%'; $('rv-k-after').textContent = fmt(open - cover);
+    var bars = $('rv-bars'); bars.replaceChildren();
+    rows.filter(function (r) { return r.gap > 0; }).sort(function (a, b) { return (b.cover - a.cover) || (a.after - b.after) || a.dma.localeCompare(b.dma); }).forEach(function (r) {
+      var row = el('div', 'bar-row'); var lab = el('div', 'bar-label', r.dma); lab.title = r.dma;
+      var track = el('div', 'track'), done = r.gap - r.open;
+      var d0 = el('span'); d0.style.width = done + '%'; d0.style.background = 'var(--base)';
+      var c = el('span'); c.style.width = r.cover + '%'; c.style.background = 'var(--rv)';
+      var a = el('span'); a.style.width = r.after + '%'; a.style.background = '#d9534f'; a.style.opacity = '0.75';
+      track.append(d0, c, a);
+      track.addEventListener('mousemove', function (ev) { showTip(ev, [r.dma, ['Current gap', fmt(r.gap)], ['Covered by outreach and IBC', fmt(done)], ['Retail Visions locations', fmt(r.rv)], ['Retail Visions can cover', fmt(r.cover)], ['Gap left', fmt(r.after)]]); });
+      track.addEventListener('mouseleave', hideTip);
+      var gl = el('div', 'bar-gap', r.after ? fmt(r.after) + ' left' : 'Covered'); if (!r.after) gl.style.color = 'var(--ok)';
+      row.append(lab, track, gl); bars.append(row);
+    });
+    var tb = $('rv-rows'); tb.replaceChildren();
+    rows.slice().sort(function (a, b) { return (b.after - a.after) || (b.gap - a.gap) || a.dma.localeCompare(b.dma); }).forEach(function (r) {
+      var cls = /covers the rest|Target met|Already covered/.test(r.status) ? 'good' : r.status === 'No Retail Visions locations' ? 'bad' : 'warn';
+      var tr = el('tr');
+      tr.append(el('td', null, r.dma), el('td', null, fmt(r.rv)), el('td', null, fmt(r.screens)), el('td', null, r.gap > 0 ? fmt(r.gap) : 'Target met'),
+        el('td', null, fmt(r.open)), el('td', r.cover ? 'good' : null, fmt(r.cover)), el('td', 'strong', fmt(r.after)), el('td', cls, r.status));
+      tb.append(tr);
+    });
+    renderRvStores();
+  }
+  function renderRvStores() {
+    var q = searchOf('rv'), fs = filtersOf('rv');
+    var list = rvStores.filter(function (s) { return hit(s, q, ['venue', 'retailer', 'address', 'city', 'zip', 'state', 'dma', 'rv_dma', 'category']) && passes(s, fs); })
+      .sort(function (a, b) { return String(a.dma).localeCompare(String(b.dma)) || String(a.city).localeCompare(String(b.city)) || String(a.venue).localeCompare(String(b.venue)); });
+    $('rv-count').textContent = list.length === rvStores.length ? fmt(list.length) + ' locations' : fmt(list.length) + ' of ' + fmt(rvStores.length) + ' locations';
+    fillRows($('rv-store-rows'), list.slice(0, rvLimit).map(function (s) { return Object.assign({}, s, { screens: String(s.screens) }); }),
+      ['venue', 'category', 'address', 'city', 'state', 'zip', 'dma', 'screens', 'also_ibc'], 'No locations match these filters.');
+    var more = $('rv-more'); more.replaceChildren();
+    if (list.length > 50) {
+      var shown = Math.min(rvLimit, list.length);
+      var btn = el('button', null, shown < list.length ? 'Show 50 more' : 'Show fewer'); btn.type = 'button';
+      btn.addEventListener('click', function () { rvLimit = shown < list.length ? rvLimit + 50 : 50; renderRvStores(); });
+      more.append(el('span', null, 'Showing ' + fmt(shown) + ' of ' + fmt(list.length) + ' locations'), btn);
+    }
+  }
   function renderInsights() {
     if (!latest) return;
-    renderTrend(); renderMix(); renderGapSelect(); renderGap(); renderBacklog(); renderIbc();
+    renderTrend(); renderMix(); renderGapSelect(); renderGap(); renderBacklog(); renderIbc(); renderRv();
   }
   $('gap-dma').addEventListener('change', function () { gapDma = this.value; renderGap(); });
   var resizeTimer;
@@ -1033,7 +1143,7 @@
   }
   function fillChoices() {
     document.querySelectorAll('.filter[data-auto]').forEach(function (sel) {
-      var auto = sel.getAttribute('data-auto'), src = auto === 'city' ? (latest.cityBreakdown || []) : auto === 'ibc' ? ibcStores : (latest.leads || []);
+      var auto = sel.getAttribute('data-auto'), src = auto === 'city' ? (latest.cityBreakdown || []) : auto === 'ibc' ? ibcStores : auto === 'rv' ? rvStores : (latest.leads || []);
       var col = sel.getAttribute('data-col'), keep = sel.value, seen = {}, vals = [];
       src.forEach(function (r) { var v = String(r[col] || ''); if (!seen[v]) { seen[v] = 1; vals.push(v); } });
       vals.sort(function (a, b) { return a.localeCompare(b); });
@@ -1054,7 +1164,7 @@
   }
   function renderTables() {
     if (!latest) return;
-    ibcLimit = 50; renderIbcStores();
+    ibcLimit = 50; renderIbcStores(); rvLimit = 50; renderRvStores();
     var leads = latest.leads || [];
     var q1 = searchOf('leads'), f1 = filtersOf('leads');
     var list1 = leads.filter(function (r) { return hit(r, q1, LEAD_KEYS) && passes(r, f1); });
