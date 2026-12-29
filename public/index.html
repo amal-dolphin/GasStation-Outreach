@@ -131,7 +131,7 @@
   .sources-label { font-size: 12px; color: var(--muted); }
   .check { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
   .check input { margin: 0; }
-  #ibc-count-table th:nth-child(2), #ibc-count-table td:nth-child(2), #unmapped-table th:nth-child(2), #unmapped-table td:nth-child(2) { text-align: left; }
+  #team-table th:nth-child(2), #team-table td:nth-child(2), #mk-city-table th:nth-child(2), #mk-city-table td:nth-child(2), #ibc-count-table th:nth-child(2), #ibc-count-table td:nth-child(2), #unmapped-table th:nth-child(2), #unmapped-table td:nth-child(2) { text-align: left; }
   #pending-table tr.total td { font-weight: 600; border-top: 2px solid var(--line); }
   #pending-table td:last-child, #pending-table th:last-child { text-align: left; }
   #ibc-count-table tr.total td { font-weight: 600; border-top: 2px solid var(--line); }
@@ -141,6 +141,11 @@
   .map-tip b { display: block; font-size: 14px; margin-bottom: 4px; }
   .map-tip span { color: #5f6368; }
   @media (max-width: 700px) { .map { height: 340px; } }
+  .view-label { font-weight: 600; color: var(--fg); }
+  .wrap.mkt [data-src-part] { display: none !important; }
+  .wrap:not(.mkt) .mkt-only { display: none; }
+  .wrap.mkt #pending-table th:nth-child(5), .wrap.mkt #pending-table td:nth-child(5), .wrap.mkt #pending-table th:nth-child(6), .wrap.mkt #pending-table td:nth-child(6) { display: none; }
+  .wrap.mkt #dma-table th:nth-child(6), .wrap.mkt #dma-table td:nth-child(6), .wrap.mkt #dma-table th:nth-child(7), .wrap.mkt #dma-table td:nth-child(7) { display: none; }
   .note { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
   .filterbar { padding: 14px 20px; }
   .filterbar .filters { margin-bottom: 6px; }
@@ -175,12 +180,12 @@
 
   <nav class="tabs" role="tablist" aria-label="Dashboard sections">
     <button class="tab" role="tab" data-tab="tab-dashboard" aria-selected="true">Dashboard</button>
+    <button class="tab" role="tab" data-tab="tab-mkt" aria-selected="false">Marketing Campaign</button>
     <button class="tab" role="tab" data-tab="tab-leads" aria-selected="false">Leads</button>
-    <button class="tab" role="tab" data-tab="tab-report" aria-selected="false">Campaign Report</button>
     <button class="tab" role="tab" data-tab="tab-city" aria-selected="false">City Breakdown</button>
     <button class="tab" role="tab" data-tab="tab-leads-city" aria-selected="false">Leads by City</button>
-    <button class="tab" role="tab" data-tab="tab-ibc" aria-selected="false">IBC Coverage</button>
-    <button class="tab" role="tab" data-tab="tab-rv" aria-selected="false">Retail Visions</button>
+    <button class="tab" role="tab" data-tab="tab-ibc" aria-selected="false" data-src-part="ibc">IBC Coverage</button>
+    <button class="tab" role="tab" data-tab="tab-rv" aria-selected="false" data-src-part="rv">Retail Visions</button>
   </nav>
 
   <div class="panel" id="tab-dashboard" role="tabpanel">
@@ -194,12 +199,12 @@
 
   <div class="card filterbar">
     <div class="filters">
-      <div class="flabel suggest-wrap">Search DMA<input class="dma-ctl searchbox" data-ctl="q" type="search" autocomplete="off" placeholder="Start typing, e.g. New York, FL…" aria-label="Search DMA" role="combobox" aria-autocomplete="list" aria-controls="dma-suggest"><div class="suggest" id="dma-suggest" role="listbox"></div></div>
+      <label class="flabel">DMA<select class="filter-sel dma-ctl" data-ctl="q" id="dma-pick" aria-label="Choose a DMA"><option value="">All DMAs</option></select></label>
       <label class="flabel">Gap status<select class="filter-sel dma-ctl" data-ctl="status" aria-label="Filter by gap status">
         <option value="">All DMAs</option><option value="open">Gap remaining</option><option value="met">Target met</option></select></label>
       <label class="flabel">Positive responses<select class="filter-sel dma-ctl" data-ctl="pos" aria-label="Filter by positive responses">
         <option value="">All DMAs</option><option value="yes">With positive responses</option><option value="no">Without positive responses</option></select></label>
-      <label class="flabel">IBC coverage<select class="filter-sel dma-ctl" data-ctl="ibc" aria-label="Filter by IBC coverage">
+      <label class="flabel" data-src-part="ibc">IBC coverage<select class="filter-sel dma-ctl" data-ctl="ibc" aria-label="Filter by IBC coverage">
         <option value="">All DMAs</option><option value="full">IBC covers the full gap</option><option value="part">IBC covers part of the gap</option><option value="none">No IBC stores (gap open)</option><option value="any">Has IBC stores</option></select></label>
       <label class="flabel">Sort by<select class="filter-sel dma-ctl" data-ctl="sort" aria-label="Sort DMAs">
         <option value="gap-asc">Smallest gap first</option><option value="gap-desc">Largest gap first</option><option value="pos-desc">Most positive responses</option><option value="name">DMA name A–Z</option></select></label>
@@ -266,17 +271,17 @@
     <div class="legend">
       <span><i style="background:var(--base)"></i>Store count</span>
       <span><i style="background:var(--pos)"></i>Marketing Outreach (positive responses)</span>
-      <span><i style="background:var(--ok)"></i>IBC stores</span>
-      <span><i style="background:var(--rv)"></i>Retail Visions locations</span>
+      <span data-src-part="ibc"><i style="background:var(--ok)"></i>IBC stores</span>
+      <span data-src-part="rv"><i style="background:var(--rv)"></i>Retail Visions locations</span>
       <span><i style="background:var(--gap);border:1px solid var(--line)"></i>Gap left</span>
     </div>
-    <div class="sources" role="group" aria-label="Show coverage from">
+    <div class="sources" role="group" aria-label="Show coverage from" data-src-part="all">
       <span class="sources-label">Show coverage from:</span>
       <label class="check"><input type="checkbox" class="src" data-src="outreach" checked> Marketing Outreach</label>
       <label class="check"><input type="checkbox" class="src" data-src="ibc" checked> IBC</label>
       <label class="check"><input type="checkbox" class="src" data-src="rv" checked> Retail Visions</label>
     </div>
-    <div class="sources" role="group" aria-label="Retail Visions store types">
+    <div class="sources" role="group" aria-label="Retail Visions store types" data-src-part="rv">
       <span class="sources-label">Retail Visions store types:</span>
       <label class="check"><input type="checkbox" class="rvt" value="grocery" checked> Retail | Grocery Store</label>
       <label class="check"><input type="checkbox" class="rvt" value="cgas" checked> Retail | Convenience Store | Gas Station</label>
@@ -286,7 +291,7 @@
 
   <section class="card">
     <h2>Where the count is still pending</h2>
-    <p class="sub2">DMAs still short of 100 after counting every positive response (Marketing Outreach), then IBC stores, then Retail Visions locations, largest shortfall first. Follows the filters above.</p>
+    <p class="sub2"><span data-src-part="all">DMAs still short of 100 after counting every positive response (Marketing Outreach), then IBC stores, then Retail Visions locations, largest shortfall first.</span><span class="mkt-only">DMAs still short of 100 after counting the Marketing Campaign's positive responses (Leads and External Leads), largest shortfall first.</span> Follows the filters above.</p>
     <div class="sources" role="group" aria-label="Show DMAs where">
       <span class="sources-label">Show:</span>
       <label class="check"><input type="checkbox" class="pst" value="Nothing covering it yet" checked> Nothing covering it yet</label>
@@ -306,7 +311,7 @@
     <h2>DMA detail</h2>
     <p class="sub2">Store count comes from the back office. Pipeline is positive responses from cities mapped to the DMA on the City Map tab, not yet in the store count.</p>
     <div class="tablewrap">
-      <table>
+      <table id="dma-table">
         <thead><tr>
           <th>DMA / Market</th><th>Store count</th><th>Current gap</th><th>Pipeline (positive)</th>
           <th>Gap if pipeline converts</th><th>IBC stores</th><th>IBC can cover</th><th>% of target</th><th>Leads received</th>
@@ -336,9 +341,73 @@
   </div>
   </div>
 
-  <div class="panel" id="tab-report" role="tabpanel" hidden>
+  <div class="panel" id="tab-mkt" role="tabpanel" hidden>
+    <div>
+      <h2 style="margin:0 0 4px">Marketing Campaign</h2>
+      <p class="sub2">Progress from the campaign alone: every lead on the Leads and External Leads tabs, by the city it came from. IBC and Retail Visions are not counted here. The filters below change everything on this page except the campaign report at the bottom.</p>
+    </div>
+    <section class="card filterbar">
+      <div class="filters">
+        <label class="flabel">Search<input class="search searchbox" type="search" data-table="mkcity" placeholder="City or DMA…" aria-label="Search city or DMA"></label>
+        <label class="flabel">DMA<select class="filter" data-table="mkcity" data-col="dma" data-auto="mkcity" aria-label="Filter by DMA"></select></label>
+        <label class="flabel">Market<select class="filter" data-table="mkcity" data-col="in30" aria-label="Filter by market"><option value="">All markets</option><option value="yes">In the 30 DMAs</option><option value="no">Outside the 30 DMAs</option></select></label>
+        <label class="flabel">Positive responses<select class="filter" data-table="mkcity" data-col="haspos" aria-label="Filter by positive responses"><option value="">All</option><option value="yes">With positive responses</option><option value="no">Without positive responses</option></select></label>
+        <button class="clear" type="button">Clear filters</button>
+      </div>
+      <p class="count" id="mk-filter-count"></p>
+    </section>
+    <section class="tiles">
+      <div class="card tile"><div class="label">Leads</div><div class="value" id="mk-leads">—</div><div class="sub">In <span id="mk-cities">—</span> cities</div></div>
+      <div class="card tile"><div class="label">Positive responses</div><div class="value good" id="mk-positive">—</div><div class="sub"><span id="mk-rate">—</span> of leads</div></div>
+      <div class="card tile"><div class="label">DMAs with leads</div><div class="value" id="mk-dmas">—</div><div class="sub"><span id="mk-dmas30">—</span> of them in the 30</div></div>
+      <div class="card tile key"><div class="label">Gap the campaign covers</div><div class="value good" id="mk-cover">—</div><div class="sub">Of a current gap of <span id="mk-gap">—</span>, if every positive converts</div></div>
+      <div class="card tile"><div class="label">Gap left</div><div class="value" id="mk-left">—</div><div class="sub">In the DMAs shown</div></div>
+    </section>
+    <section class="card">
+      <h2>Campaign progress by DMA</h2>
+      <p class="sub2">Each bar is a DMA's current gap to 100. The blue part is what the campaign's positive responses could cover; the rest is still open. DMAs already at 100 are left out.</p>
+      <div class="legend"><span><i style="background:var(--pos)"></i>Covered by the campaign</span><span><i style="background:var(--gap);border:1px solid var(--line)"></i>Still open</span></div>
+      <div class="bars" id="mk-bars"></div>
+    </section>
+    <section class="card">
+      <h2>Campaign by DMA</h2>
+      <p class="sub2">The 30 DMAs that match the filters, most positive responses first.</p>
+      <div class="tablewrap"><table id="mk-dma-table">
+        <thead><tr><th>DMA / Market</th><th>Leads</th><th>Positive responses</th><th>Current gap</th><th>Campaign covers</th><th>Gap left</th><th>Share of gap covered</th></tr></thead>
+        <tbody id="mk-dma-rows"></tbody>
+      </table></div>
+    </section>
+    <section class="card">
+      <h2>Team performance</h2>
+      <p class="sub2">Leads each person has handled (Contacted By filled in) and how many turned positive, from the Leads and External Leads tabs. Follows the DMA, Market and Search filters at the top.</p>
+      <div class="filters"><label class="flabel">Team member<select class="filter" data-table="mkteam" data-col="by" data-auto="mkteam" aria-label="Filter by team member"></select></label></div>
+      <p class="count" id="team-count"></p>
+      <div class="two">
+        <div class="card" style="padding:14px 18px"><h3 style="margin:0 0 6px;font-size:15px">By team member</h3>
+          <div class="legend"><span><i style="background:var(--ok)"></i>Positive</span><span><i style="background:var(--base)"></i>Other outcome</span></div>
+          <div class="bars" id="team-person-bars"></div></div>
+        <div class="card" style="padding:14px 18px"><h3 style="margin:0 0 6px;font-size:15px" id="team-dma-title">By DMA</h3>
+          <div class="legend"><span><i style="background:var(--ok)"></i>Positive</span><span><i style="background:var(--base)"></i>Other outcome</span></div>
+          <div class="bars" id="team-dma-bars"></div></div>
+      </div>
+      <h3 style="margin:18px 0 6px;font-size:15px">Team member by DMA</h3>
+      <div class="tablewrap scroll" style="max-height:320px"><table id="team-table">
+        <thead><tr><th>Team member</th><th>DMA</th><th>Leads handled</th><th>Positive</th><th>Positive rate</th></tr></thead>
+        <tbody id="team-rows"></tbody>
+      </table></div>
+    </section>
+    <section class="card">
+      <h2>Campaign by city</h2>
+      <p class="sub2">Every city with leads that matches the filters, from the City Map tab, with the DMA it counts toward.</p>
+      <p class="count" id="mk-city-count"></p>
+      <div class="tablewrap scroll"><table id="mk-city-table">
+        <thead><tr><th>City</th><th>DMA</th><th>Leads</th><th>Positive responses</th><th>Positive rate</th></tr></thead>
+        <tbody id="mk-city-rows"></tbody>
+      </table></div>
+    </section>
+    <div class="card">
   <section class="rep" id="campaign-report">
-    <div><h2>Campaign report</h2><p class="sub2">From the Campaign Report tab of the tracker, across all leads.</p></div>
+    <div><h2>Campaign report</h2><p class="sub2">From the Campaign Report tab of the tracker, across the whole campaign. The filters at the top of this page don't change this section.</p></div>
     <h3 class="sec">Outreach</h3>
     <div class="tiles" id="rep-outreach"></div>
     <h3 class="sec">Results</h3>
@@ -351,15 +420,16 @@
     <h3 class="sec">Breakdowns</h3>
     <div class="rep-grid" id="rep-grid"></div>
   </section>
+    </div>
   </div>
 
   <div class="panel" id="tab-leads" role="tabpanel" hidden>
     <section class="card">
       <h2>Leads</h2>
       <p class="sub2">Every lead in the tracker, newest first. Names, phone numbers and emails are not shown here; open the Google Sheet for contact details.</p>
-      <input class="search" type="search" data-table="leads" placeholder="Search city, company, status, response…" aria-label="Search leads">
+      <input class="search" type="search" data-table="leads" placeholder="Search city, DMA, company, status, response…" aria-label="Search leads">
       <div class="filters">
-        <label class="flabel">City<select class="filter" data-table="leads" data-col="city" data-auto="leads" aria-label="Filter by city"></select></label>
+        <label class="flabel">DMA<select class="filter" data-table="leads" data-col="dma" data-auto="leads" aria-label="Filter by DMA"></select></label>
         <label class="flabel">Platform<select class="filter" data-table="leads" data-col="platform" data-auto="leads" aria-label="Filter by platform"></select></label>
         <label class="flabel">Ad<select class="filter" data-table="leads" data-col="ad" data-auto="leads" aria-label="Filter by ad"></select></label>
         <label class="flabel">Outreach status<select class="filter" data-table="leads" data-col="status" data-auto="leads" aria-label="Filter by outreach status"></select></label>
@@ -368,10 +438,16 @@
         <label class="flabel">Stage<select class="filter" data-table="leads" data-col="stage" data-auto="leads" aria-label="Filter by stage"></select></label>
         <button class="clear" type="button">Clear filters</button>
       </div>
+      <div class="card" style="margin:0 0 14px;padding:14px 18px">
+        <h3 style="margin:0 0 4px;font-size:15px">Leads by DMA</h3>
+        <p class="sub2">The leads matching the search and filters above, by DMA, split by response. Top 15 DMAs; the rest are grouped.</p>
+        <div class="legend"><span><i style="background:var(--ok)"></i>Positive</span><span><i style="background:var(--base)"></i>Other response</span><span><i style="background:#e0a100"></i>Not contacted yet</span></div>
+        <div class="bars" id="leads-dma-bars"></div>
+      </div>
       <p class="count" id="leads-count"></p>
       <div class="tablewrap scroll">
         <table class="left">
-          <thead><tr><th>Lead date (PT)</th><th>Company</th><th>City</th><th>Platform</th><th>Ad</th><th>Outreach status</th><th>Contacted by</th><th>Response</th><th>Stage</th></tr></thead>
+          <thead><tr><th>Lead date (PT)</th><th>Company</th><th>City</th><th>DMA</th><th>Platform</th><th>Ad</th><th>Outreach status</th><th>Contacted by</th><th>Response</th><th>Stage</th></tr></thead>
           <tbody id="leads-rows"></tbody>
         </table>
       </div>
@@ -632,6 +708,14 @@
   }
 
   var unmappedLimit = 10;
+  var viewSel = document.getElementById('view-sel'), wrapEl = document.querySelector('.wrap');
+  function mktOnly() { return !!viewSel && viewSel.value === 'mkt'; }
+  if (viewSel) viewSel.addEventListener('change', function () {
+    wrapEl.classList.toggle('mkt', mktOnly());
+    var cur = document.querySelector('.tab[aria-selected="true"]');
+    if (mktOnly() && cur && cur.hasAttribute('data-src-part')) showTab('tab-dashboard');
+    if (latest) renderDma();
+  });
   function dmaCtl(k) { var e = document.querySelector('.dma-ctl[data-ctl="' + k + '"]'); return e ? e.value : ''; }
   function dmaView(all) {
     var q = dmaCtl('q').trim().toLowerCase(), status = dmaCtl('status'), pos = dmaCtl('pos'), sort = dmaCtl('sort') || 'gap-asc';
@@ -645,10 +729,19 @@
       return (!q || r.dma.toLowerCase().indexOf(q) !== -1)
         && (!status || (status === 'met' ? !(r.gap > 0) : r.gap > 0))
         && (!pos || (pos === 'yes' ? r.positive > 0 : !(r.positive > 0)))
-        && ibcOk(r, dmaCtl('ibc'));
+        && ibcOk(r, mktOnly() ? '' : dmaCtl('ibc'));
     }).sort(sorters[sort] || sorters['gap-asc']);
   }
+  function fillDmaPick() {
+    var sel = $('dma-pick'); if (!sel || !latest) return;
+    var keep = sel.value, names = (latest.dma || []).map(function (d) { return d.dma; }).sort(function (x, y) { return x.localeCompare(y); });
+    if (sel.options.length === names.length + 1) return;
+    sel.replaceChildren(new Option('All DMAs', ''));
+    names.forEach(function (n) { sel.append(new Option(n, n.toLowerCase())); });
+    sel.value = names.some(function (n) { return n.toLowerCase() === keep; }) ? keep : '';
+  }
   function renderDma() {
+    fillDmaPick();
     if (!latest) return;
     var d = latest;
     var rows = dmaView(d.dma);
@@ -662,7 +755,7 @@
     var tip = $('tip');
     rows.forEach(function (r) {
       var total = r.target || 100;
-      var on = function (k) { var c = document.querySelector('.src[data-src="' + k + '"]'); return !c || c.checked; };
+      var on = function (k) { if (k !== 'outreach' && mktOnly()) return false; var c = document.querySelector('.src[data-src="' + k + '"]'); return !c || c.checked; };
       var icv = ibcCov()[r.dma], ibcN = icv ? icv.ibc : 0;
       var capB = Math.min(r.baseline, total), capP = on('outreach') ? Math.min(r.positive, total - capB) : 0;
       var capI = on('ibc') ? Math.min(ibcN, total - capB - capP) : 0;
@@ -717,8 +810,8 @@
     var on = {}; document.querySelectorAll('.pst').forEach(function (c) { if (c.checked) on[c.value] = 1; });
     var cov = ibcCov(), rvc = rvCount(), tb = $('pending-rows'); tb.replaceChildren();
     var all = rows.filter(function (r) { return (r.gap || 0) > 0; }).map(function (r) {
-      var gap = r.gap, o = Math.min(r.positive || 0, gap), c = cov[r.dma], i = Math.min(c ? c.ibc : 0, gap - o);
-      var v = Math.min(rvc[r.dma] || 0, gap - o - i), p = gap - o - i - v;
+      var mk = mktOnly(), gap = r.gap, o = Math.min(r.positive || 0, gap), c = cov[r.dma], i = mk ? 0 : Math.min(c ? c.ibc : 0, gap - o);
+      var v = mk ? 0 : Math.min(rvc[r.dma] || 0, gap - o - i), p = gap - o - i - v;
       return { dma: r.dma, baseline: r.baseline || 0, gap: gap, outreach: o, ibc: i, rv: v, pending: p,
         status: p === 0 ? 'Covered if all convert' : (o + i + v) === 0 ? 'Nothing covering it yet' : 'Partly covered' };
     }).sort(function (a, b) { return b.pending - a.pending || b.gap - a.gap || a.dma.localeCompare(b.dma); });
@@ -740,7 +833,7 @@
       tb.append(tt);
     }
     var open = all.filter(function (r) { return r.pending > 0; }).length, allPending = all.reduce(function (a, r) { return a + r.pending; }, 0);
-    $('pending-count').textContent = all.length ? open + ' of ' + all.length + ' DMAs with a gap are still short after Marketing Outreach, IBC and Retail Visions, ' + fmt(allPending) + ' stores in all. Showing ' + list.length + ' of ' + all.length + '.' : '';
+    $('pending-count').textContent = all.length ? open + ' of ' + all.length + ' DMAs with a gap are still short after ' + (mktOnly() ? 'the Marketing Campaign' : 'Marketing Outreach, IBC and Retail Visions') + ', ' + fmt(allPending) + ' stores in all. Showing ' + list.length + ' of ' + all.length + '.' : '';
   }
   function renderUnmapped() {
     if (!latest) return;
@@ -762,7 +855,7 @@
   document.querySelectorAll('.dma-ctl').forEach(function (c) {
     c.addEventListener(c.tagName === 'INPUT' ? 'input' : 'change', function () {
       renderDma();
-      if (c.tagName === 'INPUT' && latest) {
+      if (c.getAttribute('data-ctl') === 'q' && latest) {
         var q = c.value.trim().toLowerCase();
         var hit = (latest.dma || []).filter(function (d) { return d.gap > 0 && d.dma.toLowerCase() === q; })[0];
         if (hit && hit.dma !== gapDma) { gapDma = hit.dma; renderGapSelect(); renderGap(); }
@@ -954,7 +1047,7 @@
     }
   }
   // DMA search suggestions: only while typing, only matches, at most 8.
-  var suggestOpen = false, suggestActive = -1, dmaInput = document.querySelector('.dma-ctl[data-ctl="q"]');
+  var suggestOpen = false, suggestActive = -1, dmaInput = document.querySelector('input.dma-ctl[data-ctl="q"]');
   function suggestMatches() {
     var q = dmaInput.value.trim().toLowerCase();
     if (!q || !latest) return [];
@@ -981,10 +1074,10 @@
     dmaInput.dispatchEvent(new Event('input'));
     suggestOpen = false; renderSuggestions();
   }
-  dmaInput.addEventListener('input', function () { suggestOpen = true; suggestActive = -1; renderSuggestions(); });
-  dmaInput.addEventListener('focus', function () { if (dmaInput.value.trim()) { suggestOpen = true; renderSuggestions(); } });
-  dmaInput.addEventListener('blur', function () { suggestOpen = false; suggestActive = -1; renderSuggestions(); });
-  dmaInput.addEventListener('keydown', function (ev) {
+  if (dmaInput) dmaInput.addEventListener('input', function () { suggestOpen = true; suggestActive = -1; renderSuggestions(); });
+  if (dmaInput) dmaInput.addEventListener('focus', function () { if (dmaInput.value.trim()) { suggestOpen = true; renderSuggestions(); } });
+  if (dmaInput) dmaInput.addEventListener('blur', function () { suggestOpen = false; suggestActive = -1; renderSuggestions(); });
+  if (dmaInput) dmaInput.addEventListener('keydown', function (ev) {
     var list = suggestMatches();
     if (ev.key === 'ArrowDown' && list.length) { ev.preventDefault(); suggestOpen = true; suggestActive = (suggestActive + 1) % list.length; renderSuggestions(); }
     else if (ev.key === 'ArrowUp' && list.length) { ev.preventDefault(); suggestActive = suggestActive <= 0 ? list.length - 1 : suggestActive - 1; renderSuggestions(); }
@@ -1142,9 +1235,122 @@
       more.append(el('span', null, 'Showing ' + fmt(shown) + ' of ' + fmt(list.length) + ' locations'), btn);
     }
   }
+  // ---------- Marketing Campaign ----------
+  function mkStage(name) { var f = ((latest && latest.funnel) || []).find(function (x) { return x.stage.toLowerCase() === name.toLowerCase(); }); return f ? f.count : null; }
+  function mkIn30() { var o = {}; ((latest && latest.dma) || []).forEach(function (d) { o[d.dma] = 1; }); return o; }
+  function mkCities() {
+    var in30 = mkIn30(), q = searchOf('mkcity'), fs = filtersOf('mkcity');
+    return ((latest && latest.cityMap) || []).filter(function (c) { return c.leads > 0 || c.positive > 0; })
+      .map(function (c) { return Object.assign({ in30: in30[c.dma] ? 'yes' : 'no' }, c); })
+      .filter(function (c) { return hit(c, q, ['city', 'dma']) && passes(c, fs); })
+      .sort(function (a, b) { return (b.positive - a.positive) || (b.leads - a.leads) || a.city.localeCompare(b.city); });
+  }
+  function mkFilterVal(col) { var f = filtersOf('mkcity').find(function (x) { return x.col === col; }); return f ? f.val : ''; }
+  function mkDmas(cities) {
+    var q = searchOf('mkcity'), dma = mkFilterVal('dma'), market = mkFilterVal('in30'), pos = mkFilterVal('haspos');
+    if (market === 'no') return [];
+    var withCity = {}; cities.forEach(function (c) { withCity[c.dma] = 1; });
+    return ((latest && latest.dma) || []).map(function (d) { var gap = Math.max(0, d.gap || 0), p = d.positive || 0, c = Math.min(p, gap); return { dma: d.dma, leads: d.leads || 0, positive: p, gap: gap, cover: c, left: gap - c, pct: gap ? c / gap : null }; })
+      .filter(function (r) { return (!dma || r.dma === dma) && (!pos || (pos === 'yes') === (r.positive > 0)) && (!q || r.dma.toLowerCase().indexOf(q) >= 0 || withCity[r.dma]); });
+  }
+  function teamData() {
+    var by = {};
+    function add(person, dma, response) { if (!person) return; var k = person + '|' + (dma || 'Not mapped'); var o = by[k] || (by[k] = { by: person, dma: dma || 'Not mapped', handled: 0, positive: 0 }); o.handled++; if (/^positive$/i.test(response)) o.positive++; }
+    ((latest && latest.leads) || []).forEach(function (r) { add(String(r.by || '').trim(), r.dma, r.response); });
+    ((latest && latest.external) || []).forEach(function (r) { add(r.by, r.dma, r.response); });
+    return Object.keys(by).map(function (k) { return by[k]; });
+  }
+  function simpleBars(box, rows, emptyText) {
+    box.replaceChildren();
+    if (!rows.length) { box.append(el('div', 'msg', emptyText)); return; }
+    var max = rows.reduce(function (a, r) { return Math.max(a, r.handled); }, 1);
+    rows.forEach(function (r) {
+      var row = el('div', 'bar-row'), lab = el('div', 'bar-label', r.name); lab.title = r.name;
+      var track = el('div', 'track'); track.style.background = 'transparent';
+      var a = el('span'); a.style.width = (r.positive / max * 100) + '%'; a.style.background = 'var(--ok)';
+      var b = el('span'); b.style.width = ((r.handled - r.positive) / max * 100) + '%'; b.style.background = 'var(--base)';
+      track.append(a, b);
+      track.addEventListener('mousemove', function (ev) { showTip(ev, [r.name, ['Leads handled', fmt(r.handled)], ['Positive', fmt(r.positive)], ['Positive rate', r.handled ? Math.round(r.positive / r.handled * 100) + '%' : '—']]); });
+      track.addEventListener('mouseleave', hideTip);
+      row.append(lab, track, el('div', 'bar-gap', fmt(r.positive) + ' / ' + fmt(r.handled))); box.append(row);
+    });
+  }
+  function groupBy(rows, key) {
+    var m = {}; rows.forEach(function (r) { var o = m[r[key]] || (m[r[key]] = { name: r[key], handled: 0, positive: 0 }); o.handled += r.handled; o.positive += r.positive; });
+    return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.handled - a.handled || b.positive - a.positive || a.name.localeCompare(b.name); });
+  }
+  function renderTeam() {
+    var in30 = mkIn30(), q = searchOf('mkcity'), dma = mkFilterVal('dma'), market = mkFilterVal('in30');
+    var pf = filtersOf('mkteam').find(function (x) { return x.col === 'by'; }), person = pf ? pf.val : '';
+    var rows = teamData().filter(function (r) { return (!person || r.by === person) && (!dma || r.dma === dma) && (!market || (market === 'yes') === !!in30[r.dma]) && (!q || r.dma.toLowerCase().indexOf(q) >= 0); });
+    var h = rows.reduce(function (a, r) { return a + r.handled; }, 0), p = rows.reduce(function (a, r) { return a + r.positive; }, 0);
+    $('team-count').textContent = fmt(h) + ' leads handled · ' + fmt(p) + ' positive' + (h ? ' (' + (p / h * 100).toFixed(1) + '%)' : '');
+    $('team-dma-title').textContent = person ? 'By DMA: ' + person : 'By DMA: everyone';
+    simpleBars($('team-person-bars'), groupBy(rows, 'by'), 'No leads handled match these filters.');
+    var g = groupBy(rows, 'dma');
+    if (g.length > 12) { var rest = g.slice(12); g = g.slice(0, 12).concat([rest.reduce(function (a, r) { a.handled += r.handled; a.positive += r.positive; return a; }, { name: 'Other DMAs (' + rest.length + ')', handled: 0, positive: 0 })]); }
+    simpleBars($('team-dma-bars'), g, 'No leads handled match these filters.');
+    fillRows($('team-rows'), rows.slice().sort(function (a, b) { return a.by.localeCompare(b.by) || b.handled - a.handled || a.dma.localeCompare(b.dma); }),
+      ['by', 'dma', function (r) { return el('td', null, fmt(r.handled)); }, function (r) { return el('td', r.positive ? 'good' : null, fmt(r.positive)); },
+       function (r) { return el('td', null, r.handled ? Math.round(r.positive / r.handled * 100) + '%' : '—'); }], 'No leads handled match these filters.');
+  }
+  function renderMkt() {
+    if (!latest) return;
+    var cities = mkCities(), rows = mkDmas(cities), allC = ((latest.cityMap) || []).filter(function (c) { return c.leads > 0 || c.positive > 0; }).length;
+    var sum = function (list, k) { return list.reduce(function (a, r) { return a + r[k]; }, 0); };
+    var in30 = mkIn30(), ds = {}; cities.forEach(function (c) { ds[c.dma] = 1; });
+    var leads = sum(cities, 'leads'), pos = sum(cities, 'positive');
+    $('mk-filter-count').textContent = (cities.length === allC ? 'All ' + fmt(allC) + ' cities' : fmt(cities.length) + ' of ' + fmt(allC) + ' cities') + ' · ' + rows.length + ' of the 30 DMAs';
+    $('mk-leads').textContent = fmt(leads); $('mk-cities').textContent = fmt(cities.length);
+    $('mk-positive').textContent = fmt(pos); $('mk-rate').textContent = leads ? (pos / leads * 100).toFixed(1) + '%' : '—';
+    $('mk-dmas').textContent = fmt(Object.keys(ds).length); $('mk-dmas30').textContent = fmt(Object.keys(ds).filter(function (k) { return in30[k]; }).length);
+    $('mk-cover').textContent = fmt(sum(rows, 'cover')); $('mk-gap').textContent = fmt(sum(rows, 'gap')); $('mk-left').textContent = fmt(sum(rows, 'left'));
+    var bars = $('mk-bars'); bars.replaceChildren();
+    var withGap = rows.filter(function (r) { return r.gap > 0; }).sort(function (a, b) { return (b.cover - a.cover) || (a.left - b.left) || a.dma.localeCompare(b.dma); });
+    if (!withGap.length) bars.append(el('div', 'msg', 'None of the 30 DMAs with a gap match these filters.'));
+    withGap.forEach(function (r) {
+      var row = el('div', 'bar-row'), lab = el('div', 'bar-label', r.dma); lab.title = r.dma;
+      var track = el('div', 'track'), c = el('span'), o = el('span');
+      c.style.width = r.cover + '%'; c.style.background = 'var(--pos)'; o.style.width = r.left + '%'; o.style.background = 'var(--gap)';
+      track.append(c, o);
+      track.addEventListener('mousemove', function (ev) { showTip(ev, [r.dma, ['Leads', fmt(r.leads)], ['Positive responses', fmt(r.positive)], ['Current gap', fmt(r.gap)], ['Campaign covers', fmt(r.cover)], ['Gap left', fmt(r.left)]]); });
+      track.addEventListener('mouseleave', hideTip);
+      row.append(lab, track, el('div', 'bar-gap', fmt(r.cover) + ' of ' + fmt(r.gap))); bars.append(row);
+    });
+    fillRows($('mk-dma-rows'), rows.slice().sort(function (a, b) { return (b.positive - a.positive) || (b.leads - a.leads) || a.dma.localeCompare(b.dma); }),
+      ['dma', function (r) { return el('td', null, fmt(r.leads)); }, function (r) { return el('td', r.positive ? 'good' : null, fmt(r.positive)); },
+       function (r) { return el('td', null, r.gap > 0 ? fmt(r.gap) : 'Target met'); }, function (r) { return el('td', r.cover ? 'good' : null, fmt(r.cover)); },
+       function (r) { return el('td', 'strong', fmt(r.left)); },
+       function (r) { var pc = el('td'); if (r.pct == null) { pc.textContent = '—'; return pc; } var bar = el('span', 'mini'), fl = el('i'); fl.style.width = Math.min(100, r.pct * 100) + '%'; bar.append(fl); pc.append(el('span', null, Math.round(r.pct * 100) + '%'), bar); return pc; }],
+      'None of the 30 DMAs match these filters.');
+    $('mk-city-count').textContent = fmt(cities.length) + ' cities · ' + fmt(pos) + ' positive responses';
+    fillRows($('mk-city-rows'), cities, ['city', 'dma', function (c) { return el('td', null, fmt(c.leads)); }, function (c) { return el('td', c.positive ? 'good' : null, fmt(c.positive)); },
+      function (c) { return el('td', null, c.leads ? Math.round(c.positive / c.leads * 100) + '%' : '—'); }], 'No cities match these filters.');
+    renderTeam();
+  }
+  function renderMkCities() { renderMkt(); }
+  function renderLeadsDma(list) {
+    var by = {};
+    list.forEach(function (r) {
+      var k = r.dma || 'Not mapped', o = by[k] || (by[k] = { dma: k, pos: 0, other: 0, todo: 0 });
+      if (/^positive$/i.test(r.response)) o.pos++; else if (/^contacted$/i.test(r.status) || r.response) o.other++; else o.todo++;
+    });
+    var rows = Object.keys(by).map(function (k) { var o = by[k]; o.total = o.pos + o.other + o.todo; return o; }).sort(function (a, b) { return b.total - a.total || b.pos - a.pos || a.dma.localeCompare(b.dma); });
+    if (rows.length > 15) { var rest = rows.slice(15); rows = rows.slice(0, 15).concat([rest.reduce(function (a, r) { a.pos += r.pos; a.other += r.other; a.todo += r.todo; a.total += r.total; return a; }, { dma: 'Other DMAs (' + rest.length + ')', pos: 0, other: 0, todo: 0, total: 0 })]); }
+    var max = rows.reduce(function (a, r) { return Math.max(a, r.total); }, 1), bars = $('leads-dma-bars'); bars.replaceChildren();
+    if (!rows.length) { bars.append(el('div', 'msg', 'No leads match these filters.')); return; }
+    rows.forEach(function (r) {
+      var row = el('div', 'bar-row'), lab = el('div', 'bar-label', r.dma); lab.title = r.dma;
+      var track = el('div', 'track'); track.style.background = 'transparent';
+      [[r.pos, 'var(--ok)'], [r.other, 'var(--base)'], [r.todo, '#e0a100']].forEach(function (x) { var sp = el('span'); sp.style.width = (x[0] / max * 100) + '%'; sp.style.background = x[1]; track.append(sp); });
+      track.addEventListener('mousemove', function (ev) { showTip(ev, [r.dma, ['Leads', fmt(r.total)], ['Positive', fmt(r.pos)], ['Other response', fmt(r.other)], ['Not contacted yet', fmt(r.todo)]]); });
+      track.addEventListener('mouseleave', hideTip);
+      row.append(lab, track, el('div', 'bar-gap', fmt(r.total))); bars.append(row);
+    });
+  }
   function renderInsights() {
     if (!latest) return;
-    renderTrend(); renderMix(); renderGapSelect(); renderGap(); renderBacklog(); renderIbc(); renderRv();
+    renderTrend(); renderMix(); renderGapSelect(); renderGap(); renderBacklog(); renderIbc(); renderRv(); renderMkt();
   }
   $('gap-dma').addEventListener('change', function () { gapDma = this.value; renderGap(); });
   var resizeTimer;
@@ -1164,7 +1370,7 @@
   }
   function fillChoices() {
     document.querySelectorAll('.filter[data-auto]').forEach(function (sel) {
-      var auto = sel.getAttribute('data-auto'), src = auto === 'city' ? (latest.cityBreakdown || []) : auto === 'ibc' ? ibcStores : auto === 'rv' ? rvStores : (latest.leads || []);
+      var auto = sel.getAttribute('data-auto'), src = auto === 'city' ? (latest.cityBreakdown || []) : auto === 'ibc' ? ibcStores : auto === 'rv' ? rvStores : auto === 'mkcity' ? (latest.cityMap || []).filter(function (c) { return c.leads > 0 || c.positive > 0; }) : auto === 'mkteam' ? teamData() : (latest.leads || []);
       var col = sel.getAttribute('data-col'), keep = sel.value, seen = {}, vals = [];
       src.forEach(function (r) { var v = String(r[col] || ''); if (!seen[v]) { seen[v] = 1; vals.push(v); } });
       vals.sort(function (a, b) { return a.localeCompare(b); });
@@ -1175,7 +1381,8 @@
   }
   function hit(r, q, keys) { return !q || keys.some(function (k) { return String(r[k] || '').toLowerCase().indexOf(q) !== -1; }); }
   function leadTime(r) { var t = Date.parse(r.date); return isNaN(t) ? 0 : t; }
-  var LEAD_KEYS = ['date', 'company', 'city', 'platform', 'ad', 'status', 'by', 'response', 'stage'];
+  var LEAD_KEYS = ['date', 'company', 'city', 'platform', 'ad', 'status', 'by', 'response', 'stage', 'dma'];
+  var LEAD_COLS = ['date', 'company', 'city', 'dma', 'platform', 'ad', 'status', 'by', 'response', 'stage'];
   function fillRows(tbody, rows, cols, emptyText) {
     tbody.replaceChildren();
     if (!rows.length) { var tr0 = el('tr'); var td0 = el('td', 'msg', emptyText); td0.colSpan = cols.length; tr0.append(td0); tbody.append(tr0); return; }
@@ -1190,8 +1397,9 @@
     var q1 = searchOf('leads'), f1 = filtersOf('leads');
     var list1 = leads.filter(function (r) { return hit(r, q1, LEAD_KEYS) && passes(r, f1); });
     $('leads-count').textContent = list1.length === leads.length ? fmt(leads.length) + ' leads' : fmt(list1.length) + ' of ' + fmt(leads.length) + ' leads';
+    renderLeadsDma(list1); renderMkt();
     fillRows($('leads-rows'), list1
-      .sort(function (a, b) { return leadTime(b) - leadTime(a) || a.row - b.row; }), LEAD_KEYS, 'No leads match these filters.');
+      .sort(function (a, b) { return leadTime(b) - leadTime(a) || a.row - b.row; }), LEAD_COLS, 'No leads match these filters.');
     var q2 = searchOf('leads-city'), f2 = filtersOf('leads-city');
     fillRows($('leads-city-rows'), leads.filter(function (r) { return hit(r, q2, LEAD_KEYS) && passes(r, f2); })
       .sort(function (a, b) { return (a.city || '~').localeCompare(b.city || '~') || leadTime(b) - leadTime(a); }),
