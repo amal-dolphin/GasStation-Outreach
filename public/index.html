@@ -1372,9 +1372,11 @@
     document.querySelectorAll('.filter[data-auto]').forEach(function (sel) {
       var auto = sel.getAttribute('data-auto'), src = auto === 'city' ? (latest.cityBreakdown || []) : auto === 'ibc' ? ibcStores : auto === 'rv' ? rvStores : auto === 'mkcity' ? (latest.cityMap || []).filter(function (c) { return c.leads > 0 || c.positive > 0; }) : auto === 'mkteam' ? teamData() : (latest.leads || []);
       var col = sel.getAttribute('data-col'), keep = sel.value, seen = {}, vals = [];
+      // DMA dropdowns list only the 30 target DMAs.
+      if (col === 'dma') src = (latest.dma || []);
       src.forEach(function (r) { var v = String(r[col] || ''); if (!seen[v]) { seen[v] = 1; vals.push(v); } });
       vals.sort(function (a, b) { return a.localeCompare(b); });
-      sel.replaceChildren(new Option(sel.getAttribute('data-auto') === 'city' ? 'All DMAs' : 'All', ''));
+      sel.replaceChildren(new Option(col === 'dma' || sel.getAttribute('data-auto') === 'city' ? 'All DMAs' : 'All', ''));
       vals.forEach(function (v) { sel.append(v ? new Option(v, v) : new Option('(blank)', '__blank__')); });
       sel.value = Array.prototype.some.call(sel.options, function (o) { return o.value === keep; }) ? keep : '';
     });
